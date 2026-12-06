@@ -26,3 +26,15 @@
 ## 共通方針
 
 `docs/ARCHITECTURE.md` が符号・演算の正本、`docs/ELECTRICAL.md` が信号規約と回路ブロックの正本。回路の式を変えるときは `model/gates.mjs` も同じ結線に直す。変更時は `node model/verify.mjs`。IC の機能・定格・遅延は一次資料で確かめ、目視した値と文字層で読んだだけの値を区別して書く。資料の要約と未検証設計を区別し、X5Y2DP本体の仕様や既存7400sCCPをここで変更しない。
+
+## 設計資料（PDF 変換付きのマークダウン）
+
+設計の文書は Markdown を正本にし、PDF は `scripts/build_handout.py` でそこから組む。PDF のための写しを作らない。書式は `docs/handouts/README.md`。
+
+- 収める範囲: 2×5 符号、演算、桁スライス、信号規約といった Bi-Quinary 論理の基底の説明と図は、このリポジトリに集める。このリポジトリを `structure/` として参照する側（7400SeriesDecimalistProcessor など）は同じ説明や図の写しを持たず、ここを指す。
+- 冊: 「Bi-Quinary 設計資料」1 冊（`docs/handouts/BiQuinary_design.json`）。`README.md`、`docs/ARCHITECTURE.md`、`docs/ELECTRICAL.md`、`docs/WIRE5.md` を載せる。文書を足したら構成ファイルにも足す。
+- 組み方: `python scripts/build_handout.py BiQuinary_design --out .private/docs-PDF --archive`。`.private/docs-PDF/BiQuinary_design.pdf` を上書きし、前の版を `.private/docs-PDF/.archive/` へ移す。pandoc と Chrome（または Edge）が要る。PDF はコミットしない。
+- 組む時機: その冊に載る文書を変えた作業、閲覧用の図面を書き出し直した作業の最後。ユーザーが求めたときも組む。組めない環境では、組まなかったことを報告に書く。
+- 閲覧用の図面: 構造や流れを読み取るための図は Claude Design のキャンバス「X5Y2DP 設計図」の頁「Bi-Quinary 論理」で作図し、`docs/design/images/` に PNG で書き出して、一覧・対応する正本・書き出し日を同じフォルダの `README.md` に書く。Mermaid は正本の Markdown に残してよいが、PDF では構成ファイルの `mermaid` で閲覧用の図面に差し替える。図面が正本と食い違ったら正本を正とし、図面を直してから組む。
+- 見た目: 資料と図面を作る・直すときは、使えるデザイン系のスキルを使い、主題（五行の五色、陰陽は輪と塗り）に合わせた見た目にする。色・書体・図の約束は `docs/design/images/README.md`、PDF の組版は `scripts/build_handout.py` の `CSS`。仕上がりは頁を画像にして目で確かめる。
+- `scripts/build_handout.py` は 7400SeriesDecimalistProcessor の同名スクリプトと同じ内容に保つ（片方を直したらもう片方へ写す）。
