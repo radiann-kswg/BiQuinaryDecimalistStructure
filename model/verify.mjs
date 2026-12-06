@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {addDigit, add5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, xorDigit} from './decimal.mjs';
-import {digitSlice, displayLines, invalid, linesOk, regStep, wordSlice} from './gates.mjs';
+import {digitSlice, displayLines, invalid, linesOk, regStep, wordSlice, WIRE5, wire5Level, wire5Rx, wire5Taps, wire5Tx} from './gates.mjs';
 
 const codes = Array.from({length:16}, (_, c) => c).filter(c => {
   try { return p(u(c)) === c; } catch { return false; }
@@ -142,4 +142,39 @@ for (let a = 0; a < 100; a += 7) for (let B0 = 0; B0 < 16; B0++) for (let B1 = 0
   assert.ok(q.every(c => !invalid(c)));
   assert.deepEqual(regStep(A, w, 1), A);                            // LOAD_n が H なら保持
 }
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register`);
+// 実験: 五行 1 線（docs/WIRE5.md）。名目値では、送った五行だけが受信側で能動になる
+const w5r = Array(6).fill(WIRE5.r), w5taps = wire5Taps(WIRE5.ladder);
+for (let x = 0; x < 8; x++) {
+  const v = wire5Level(wire5Tx(x), w5r, WIRE5.rg), rx = wire5Rx(v, w5taps);
+  assert.ok(Math.abs(v - (Math.min(x, 5) + 1) / 11) < 1e-12);       // 木〜水は 1/11〜5/11、無効符号は 6/11
+  assert.deepEqual(rx, x < 5 ? {lines_n: displayLines(x) & 31, wbad: 0} : {lines_n: 31, wbad: 1});
+}
+for (const v of [0, 1]) assert.deepEqual(wire5Rx(v, w5taps), {lines_n: 31, wbad: 1});  // 断線・GND 短絡と VCC 短絡
+// 誤差の見積り。部品を決めたら実物の値に合わせる
+const W5 = {
+  tol: 0.01,    // 抵抗の許容差
+  ron: 165,     // 74HC 出力の抵抗の上限 [Ω]（4 mA で 0.66 V の降下に相当）
+  vos: 0.012,   // コンパレータのしきい値のずれ [V]（オフセットと入力バイアス電流のぶん）
+  vcc: 4.75,    // VCC の下限 [V]
+};
+// 分圧は各抵抗について単調なので、最悪値は許容差の両端の組み合わせ（2^7 通り）に出る
+const corners = (nom, lo, hi, f) => {
+  let min = Infinity, max = -Infinity;
+  for (let m = 0; m < 1 << nom.length; m++) {
+    const v = f(nom.map((r, i) => (m >> i) & 1 ? hi(r, i) : lo(r, i)));
+    min = Math.min(min, v), max = Math.max(max, v);
+  }
+  return [min, max];
+};
+const down = r => r * (1 - W5.tol), up = r => r * (1 + W5.tol);
+const w5th = [0, 1, 2, 3, 4, 5].map(k => corners(WIRE5.ladder, down, up, l => wire5Taps(l)[k]));
+const w5lv = [1, 2, 3, 4, 5, 6].map(n => corners([...w5r, WIRE5.rg], down,
+  (r, i) => up(r) + (i > 0 && i < 6 ? W5.ron : 0),                  // 1 本目は VCC 直結、7 本目は終端
+  rs => wire5Level(wire5Tx(Math.min(n - 1, 5)), rs.slice(0, 6), rs[6])));
+let w5margin = Math.min(w5th[0][0], 1 - w5th[5][1]);                // 0 V と VCC から最寄りのしきい値まで
+w5lv.forEach(([lo, hi], i) => {                                     // i+1 段の電圧と、その上下のしきい値
+  w5margin = Math.min(w5margin, lo - w5th[i][1], i < 5 ? w5th[i + 1][0] - hi : Infinity);
+});
+w5margin = w5margin * W5.vcc - W5.vos;
+assert.ok(w5margin > 0.05, `five-level wire margin ${w5margin}`);    // 残りは GND の電位差と雑音のぶん
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV)`);

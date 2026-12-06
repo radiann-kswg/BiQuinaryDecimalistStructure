@@ -84,3 +84,34 @@ export function wordSlice({ a, b, mir = 0, inv = 0, ce = 1, k = 0 }) {
 
 // レジスタ A（桁ごとに 74HC173）のクロック 1 回。LOAD_n を G1_n、BAD を G2_n、CLR を CLR へ
 export const regStep = (q, w, load_n, clr = 0) => q.map((qi, i) => hc173(qi, w.digits[i], load_n, w.bad, clr));
+
+// ---- 実験: 五行 1 線（docs/WIRE5.md）。演算の核には使わない ----
+// 線の電圧は 7 段。1〜5 段が木〜水、0 段（断線・GND 短絡）と 6 段（無効符号・VCC 短絡）は異常。
+// 抵抗の名目値 [Ω]。r: 送信の 6 本、rg: 受信側の終端、ladder: 受信のしきい値ラダー（GND 側から）
+export const WIRE5 = { r: 10e3, rg: 2e3, ladder: [1e3, 2e3, 2e3, 2e3, 2e3, 2e3, 11e3] };
+// 送信の論理（74HC32 ×4、74HC08 ×3）。戻り値は抵抗 6 本の駆動 [VCC 直結, T1, T2, T3, T4, TB]。
+// T1..T4 は「X が 1・2・3・4 以上」、TB は無効符号（X が 5 以上）のときだけ H
+export function wire5Tx(x) {
+  const [x2, x1, x0] = [2, 1, 0].map(i => bit(x, i));
+  const bx10 = x1 | x0;
+  return [1, x2 | bx10, x2 | x1, x2 | (x1 & x0), x2 & x2, x2 & bx10];
+}
+// 線の電圧（VCC に対する比）。drive: 6 本の駆動、r: 送信抵抗 6 本、rg: 終端
+export function wire5Level(drive, r, rg) {
+  const g = r.map(v => 1 / v);
+  return g.reduce((s, gi, i) => s + gi * drive[i], 0) / (g.reduce((s, gi) => s + gi, 0) + 1 / rg);
+}
+// 受信のしきい値 6 点（VCC に対する比）。ladder は GND 側からの抵抗 7 本
+export function wire5Taps(ladder) {
+  const total = ladder.reduce((s, v) => s + v, 0);
+  let acc = 0;
+  return ladder.slice(0, 6).map(v => (acc += v) / total);
+}
+// 受信（コンパレータ 6、74HC86 ×6）。偶数番のコンパレータは入力を入れ替えて反転出力にするので、
+// 隣どうしの XOR がそのまま L で能動の五行線になる。vos は各コンパレータのしきい値のずれ。
+// 戻り値: lines_n はビット 4..0 が 水_n..木_n、wbad は線が 0 段か 6 段のとき 1
+export function wire5Rx(v, taps, vos = [0, 0, 0, 0, 0, 0]) {
+  const c = taps.map((t, i) => Number(v > t + vos[i]) ^ (i & 1));
+  const lines_n = [0, 1, 2, 3, 4].reduce((r, k) => r | ((c[k] ^ c[k + 1]) << k), 0);
+  return { lines_n, wbad: c[0] ^ c[5] };
+}

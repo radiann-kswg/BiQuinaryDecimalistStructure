@@ -1,0 +1,74 @@
+* wire5: five-phase one-wire experiment, nominal DC check
+* run: ngspice -b model/wire5.cir  (prints the wire and tap voltages for stages 1..6, without and with 250 nA input bias current)
+VCC vcc 0 5
+* transmitter: 74HC outputs as sources with series output resistance
+VT1 t1 0 0
+VT2 t2 0 0
+VT3 t3 0 0
+VT4 t4 0 0
+VTB tb 0 0
+RO1 t1 o1 40
+RO2 t2 o2 40
+RO3 t3 o3 40
+RO4 t4 o4 40
+ROB tb ob 40
+RTT vcc w 10k
+RT1 o1 w 10k
+RT2 o2 w 10k
+RT3 o3 w 10k
+RT4 o4 w 10k
+RTB ob w 10k
+* receiver: termination and threshold ladder
+RG w 0 2k
+RL1 th1 0 1k
+RL2 th2 th1 2k
+RL3 th3 th2 2k
+RL4 th4 th3 2k
+RL5 th5 th4 2k
+RL6 th6 th5 2k
+RL7 vcc th6 11k
+* comparator input bias current (flows out of each input): 6 inputs on the wire, 1 per tap
+IBW 0 w 0
+IB1 0 th1 0
+IB2 0 th2 0
+IB3 0 th3 0
+IB4 0 th4 0
+IB5 0 th5 0
+IB6 0 th6 0
+.control
+foreach ib 0 250n
+  alter IBW = 6 * $ib
+  alter IB1 = $ib
+  alter IB2 = $ib
+  alter IB3 = $ib
+  alter IB4 = $ib
+  alter IB5 = $ib
+  alter IB6 = $ib
+  foreach n 0 1 2 3 4 5
+    alter VT1 = 0
+    alter VT2 = 0
+    alter VT3 = 0
+    alter VT4 = 0
+    alter VTB = 0
+    if $n > 0
+      alter VT1 = 5
+    end
+    if $n > 1
+      alter VT2 = 5
+    end
+    if $n > 2
+      alter VT3 = 5
+    end
+    if $n > 3
+      alter VT4 = 5
+    end
+    if $n > 4
+      alter VTB = 5
+    end
+    op
+    echo RESULT ib=$ib n=$n
+    print v(w) v(th1) v(th2) v(th3) v(th4) v(th5) v(th6) i(VCC)
+  end
+end
+.endc
+.end
