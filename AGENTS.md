@@ -25,4 +25,4 @@
 
 ## 共通方針
 
-`docs/ARCHITECTURE.md` が符号・演算の正本。変更時は `node model/verify.mjs`。資料の要約と未検証設計を区別し、X5Y2DP本体の仕様や既存7400sCCPをここで変更しない。
+`docs/ARCHITECTURE.md` が符号・演算の正本、`docs/ELECTRICAL.md` が信号規約と回路ブロックの正本。回路の式を変えるときは `model/gates.mjs` も同じ結線に直す。変更時は `node model/verify.mjs`。IC の機能・定格・遅延は一次資料で確かめ、目視した値と文字層で読んだだけの値を区別して書く。資料の要約と未検証設計を区別し、X5Y2DP本体の仕様や既存7400sCCPをここで変更しない。
