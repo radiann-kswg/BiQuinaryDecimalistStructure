@@ -62,3 +62,25 @@ export function linesOk(lines_n) {
   const p = x_n | ((bit(lines_n, 5) ^ bit(lines_n, 6)) << 5) | 0b11000000;
   return 1 ^ hc688(p, q, 0);
 }
+
+// 74HC02 の 1 ゲート
+export const nor = (a, b) => 1 ^ (a | b);
+// 74HC173: クロックの立ち上がり 1 回ぶんの次の Q。出力制御 M・N は L 固定として省く
+export const hc173 = (q, d, g1_n, g2_n, clr) => (clr ? 0 : g1_n | g2_n ? q : d & 15);
+
+// 語（n 桁）。a・b は下位桁からのコンパクト符号の配列。
+// k: 1 を足す。算術（ce=1）では最下位桁へ、論理（ce=0）では各桁へ入る
+export function wordSlice({ a, b, mir = 0, inv = 0, ce = 1, k = 0 }) {
+  const lcin = nor(nor(k, k), ce);               // 74HC02 ×2（全桁で共有）: K を論理のときだけ各桁の LCIN へ
+  let cin = k;                                   // 最下位桁の CIN は K をそのまま
+  const digits = a.map((ai, i) => {
+    const r = digitSlice({ a: ai, b: b[i], cin, mir, inv, ce, lcin });
+    cin = r.cout;
+    return r.code;
+  });
+  const bad = b.reduce((r, c) => r | invalid(c), 0);  // 桁ごとの INVALID を 74HC32 でまとめる
+  return { digits, cout: cin, bad };
+}
+
+// レジスタ A（桁ごとに 74HC173）のクロック 1 回。LOAD_n を G1_n、BAD を G2_n、CLR を CLR へ
+export const regStep = (q, w, load_n, clr = 0) => q.map((qi, i) => hc173(qi, w.digits[i], load_n, w.bad, clr));

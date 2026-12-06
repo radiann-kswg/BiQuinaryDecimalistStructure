@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {addDigit, add5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, xorDigit} from './decimal.mjs';
-import {digitSlice, displayLines, invalid, linesOk} from './gates.mjs';
+import {digitSlice, displayLines, invalid, linesOk, regStep, wordSlice} from './gates.mjs';
 
 const codes = Array.from({length:16}, (_, c) => c).filter(c => {
   try { return p(u(c)) === c; } catch { return false; }
@@ -46,6 +46,8 @@ for (let a = 0; a < 5; a++) {
     assert.equal(rel5(t4, 1), Number(a === b));                    // 指示関数 1-(a-b)^4
   }
 }
+
+assert.deepEqual([rel5(...ix('木金')), rel5(...ix('火水'))], [3, 3]);  // 十字配置で向かい合う組は相剋（金剋木、水剋火）
 
 // 奇偶の読みと桁の論理演算、283二段の加算式
 for (let a = 0; a < 10; a++) {
@@ -103,4 +105,41 @@ for (let a = 0; a < 100; a++) for (let b = 0; b < 100; b++) {       // 二桁の
   assert.equal(10 * u(hi.code) + u(lo.code), (b - a + 100) % 100);
   assert.equal(hi.cout, Number(b >= a));
 }
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice`);
+
+// 制御の全組み合わせ（MIR・INV・CE・K の 16 通り）が定義どおりに動く。二桁、全 100×100
+const cmp = (c, mir, inv) => (c ^ (inv << 3)) & 8 | (mir ? mir5(c & 7) : c & 7);
+const word = v => [p(v % 10), p(Math.floor(v / 10))], val = d => 10 * u(d[1]) + u(d[0]);
+for (let ctl = 0; ctl < 16; ctl++) {
+  const [mir, inv, ce, k] = [3, 2, 1, 0].map(i => (ctl >> i) & 1);
+  for (let a = 0; a < 100; a++) for (let b = 0; b < 100; b++) {
+    const A = word(a), B = word(b), w = wordSlice({a: A, b: B, mir, inv, ce, k});
+    const Ac = A.map(c => cmp(c, mir, inv));
+    assert.equal(w.bad, 0);
+    if (ce) {                                                       // 算術: B + 補数器を通した A + K
+      const s = b + val(Ac) + k;
+      assert.deepEqual([val(w.digits), w.cout], [s % 100, Math.floor(s / 100)]);
+    } else {                                                        // 論理: 桁ごとに (Y の XOR, X の和 + K)、桁上げ無し
+      assert.deepEqual([w.digits, w.cout], [Ac.map((c, i) => ((c ^ B[i]) & 8) | add5(add5(c & 7, B[i] & 7), k)), 0]);
+    }
+  }
+}
+// 安全側: 有効な A と有効な B からは、桁スライスの制御線をどう組み合わせても有効な符号しか出ない
+let masked = 0;
+for (const A of codes) for (let B = 0; B < 16; B++) for (let c = 0; c < 32; c++) {
+  const [mir, inv, ce, cin, lcin] = [4, 3, 2, 1, 0].map(i => (c >> i) & 1);
+  const r = digitSlice({a: A, b: B, cin, mir, inv, ce, lcin});
+  if (!invalid(B)) assert.equal(invalid(r.code), 0);
+  else if (!invalid(r.code)) masked++;                              // 無効な B が有効に見える結果を作る場合がある
+}
+assert.ok(masked > 0);                                              // だから結果ではなく B の側で止める
+// レジスタ A: クリアで 0。有効な値からは、どんな B・制御でも次の値は有効。無効な B では書き換わらない
+assert.deepEqual(regStep([7, 15], {digits: [5, 6], bad: 0}, 0, 1), [0, 0]);
+for (let a = 0; a < 100; a += 7) for (let B0 = 0; B0 < 16; B0++) for (let B1 = 0; B1 < 16; B1++) for (let ctl = 0; ctl < 16; ctl++) {
+  const [mir, inv, ce, k] = [3, 2, 1, 0].map(i => (ctl >> i) & 1), A = word(a);
+  const w = wordSlice({a: A, b: [B0, B1], mir, inv, ce, k}), q = regStep(A, w, 0);
+  assert.equal(w.bad, invalid(B0) | invalid(B1));
+  assert.deepEqual(q, w.bad ? A : w.digits);
+  assert.ok(q.every(c => !invalid(c)));
+  assert.deepEqual(regStep(A, w, 1), A);                            // LOAD_n が H なら保持
+}
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register`);
