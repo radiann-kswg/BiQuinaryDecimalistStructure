@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {addDigit, add5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, xorDigit} from './decimal.mjs';
+import {digitSlice, displayLines, invalid, linesOk} from './gates.mjs';
 
 const codes = Array.from({length:16}, (_, c) => c).filter(c => {
   try { return p(u(c)) === c; } catch { return false; }
@@ -68,4 +69,38 @@ for (let a = 0; a < 10; a++) {
     }
   }
 }
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations`);
+
+// IC 単位の構造モデル（gates.mjs）と正本モデルの照合
+for (let c = 0; c < 16; c++) {
+  assert.equal(invalid(c), Number(!codes.includes(c)));
+  const lit = ~displayLines(c) & 127;                               // 点灯している線
+  if (invalid(c)) assert.equal(lit, 0);                             // 無効符号は全消灯
+  else assert.equal(lit, ((c >> 3 ? 2 : 1) << 5) | (1 << (c & 7)));
+}
+for (const x of all) assert.equal(linesOk(~x & 127), Number(validLines(x)));
+for (const A of codes) for (const B of codes) {
+  for (let cin = 0; cin < 2; cin++) {                               // 十進加算
+    const g = digitSlice({a: A, b: B, cin}), r = addDigit(A, B, cin);
+    assert.deepEqual([g.code, g.c5, g.cout, g.parity], [r.code, r.halfCarry, r.carry, parity(r.code)]);
+  }
+  const x = digitSlice({a: A, b: B, ce: 0});                        // 桁の XOR
+  assert.deepEqual([x.code, x.cout], [xorDigit(A, B), 0]);
+  const r = digitSlice({a: A, b: B, mir: 1, ce: 0, lcin: 1});       // 関係 XB−XA、陰陽は XOR
+  assert.deepEqual([r.code, r.cout], [((A ^ B) & 8) | rel5(A & 7, B & 7), 0]);
+}
+for (const A of codes) {
+  const Y = A & 8, X = A & 7, op = o => digitSlice({a: A, b: 0, ce: 0, ...o}).code;
+  assert.equal(digitSlice({a: A, b: p(1), ce: 0}).code, Y | add5(X, 1));  // 相生
+  assert.equal(digitSlice({a: A, b: p(2), ce: 0}).code, Y | add5(X, 2));  // 相剋
+  assert.equal(op({lcin: 1}), Y | add5(X, 1));                      // 相生は lcin でも同じ
+  assert.equal(op({mir: 1}), Y | mir5(X));                          // 鏡映
+  assert.equal(op({inv: 1}), (Y ^ 8) | X);                          // 転
+  assert.equal(u(op({mir: 1, inv: 1})), 9 - u(A));                  // 九の補数
+}
+for (let a = 0; a < 100; a++) for (let b = 0; b < 100; b++) {       // 二桁の十進減算 b−a
+  const lo = digitSlice({a: p(a % 10), b: p(b % 10), cin: 1, mir: 1, inv: 1});
+  const hi = digitSlice({a: p(Math.floor(a / 10)), b: p(Math.floor(b / 10)), cin: lo.cout, mir: 1, inv: 1});
+  assert.equal(10 * u(hi.code) + u(lo.code), (b - a + 100) % 100);
+  assert.equal(hi.cout, Number(b >= a));
+}
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice`);
