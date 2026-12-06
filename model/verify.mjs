@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {addDigit, packDigit as p, unpackDigit as u, validLines} from './decimal.mjs';
+import {addDigit, add5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, xorDigit} from './decimal.mjs';
 
 const codes = Array.from({length:16}, (_, c) => c).filter(c => {
   try { return p(u(c)) === c; } catch { return false; }
@@ -22,4 +22,50 @@ for (const d of codes) {
   assert.equal(u(((1-(d>>3))<<3)|(4-(d&7))), 9-u(d));
   assert.equal(u(addDigit(d,p(1)).code),(u(d)+1)%10);
 }
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips`);
+
+// 五行の論理演算（相生順）
+const ix = s => [...s].map(c => '木火土金水'.indexOf(c));
+for (const [a, b] of ['木火','火土','土金','金水','水木'].map(ix)) {
+  assert.deepEqual([add5(a, 1), rel5(a, b), rel5(b, a)], [b, 1, 4]);
+}
+for (const [a, b] of ['木土','土水','水火','火金','金木'].map(ix)) {
+  assert.deepEqual([add5(a, 2), rel5(a, b), rel5(b, a)], [b, 2, 3]);
+}
+const rotl5 = v => ((v << 1) | (v >> 4)) & 31;
+const rev5 = v => [0,1,2,3,4].reduce((r, i) => r | (((v >> i) & 1) << (4 - i)), 0);
+for (let a = 0; a < 5; a++) {
+  assert.equal(rotl5(1 << a), 1 << add5(a, 1));                    // 2+5線: 相生は巡回
+  assert.equal(rev5(1 << a), 1 << mir5(a));                        // 2+5線: 鏡映は逆順
+  assert.equal(((+!a) << 2) | ((((a >> 1) ^ a) & 1) << 1) | (a & 1), mir5(a)); // 鏡映の3ビット論理
+  for (let b = 0; b < 5; b++) {
+    assert.equal(rel5(a, b), add5(add5(b, mir5(a)), 1));           // 関係 = 鏡映して+1
+    assert.equal(mul5(2, add5(a, 1)), add5(mul5(2, a), 2));        // ×2 は相生を相剋へ写す
+    assert.equal(mir5(Math.min(a, b)), Math.max(mir5(a), mir5(b))); // ド・モルガン則
+    const t = rel5(b, a), t4 = mul5(mul5(t, t), mul5(t, t));
+    assert.equal(rel5(t4, 1), Number(a === b));                    // 指示関数 1-(a-b)^4
+  }
+}
+
+// 奇偶の読みと桁の論理演算、283二段の加算式
+for (let a = 0; a < 10; a++) {
+  const A = p(a);
+  assert.equal(parity(A), a % 2);
+  assert.equal((5 * parity(A) + 6 * (A & 7)) % 10, a);
+  assert.equal(u(xorDigit(A, p(5))), (a + 5) % 10);                // 転 = 5 との XOR
+  assert.equal(parity(p(9 - a)), 1 - parity(A));                   // 九の補数で奇偶も反転
+  for (let b = 0; b < 10; b++) {
+    const B = p(b), s = p((a + b) % 10), m = p((a * b) % 10);
+    assert.deepEqual([parity(s), s & 7], [parity(A) ^ parity(B), add5(A & 7, B & 7)]);
+    assert.deepEqual([parity(m), m & 7], [parity(A) & parity(B), mul5(A & 7, B & 7)]);
+    for (let cin = 0; cin < 2; cin++) {
+      const r = addDigit(A, B, cin);
+      const s5 = (A & 7) + (B & 7) + cin;                          // 一段目の4ビット和 S3..S0
+      const c5 = (s5 >> 3) | ((s5 >> 2) & ((s5 >> 1) | s5) & 1);   // S3 or (S2 and (S1 or S0))
+      const x = ((s5 & 7) + 3 * c5) & 7;                           // 二段目: 下位3ビットに+3
+      const y = (A >> 3) ^ (B >> 3) ^ c5, cout = ((A >> 3) & (B >> 3)) | (c5 & ((A >> 3) ^ (B >> 3)));
+      assert.deepEqual([(y << 3) | x, c5, cout], [r.code, r.halfCarry, r.carry]);
+      if (!cin) assert.equal(xorDigit(A, B), r.code ^ (c5 << 3));  // 算術との差は c5 だけ
+    }
+  }
+}
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations`);
