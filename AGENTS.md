@@ -27,6 +27,13 @@
 
 `docs/ARCHITECTURE.md` が符号・演算の正本、`docs/ELECTRICAL.md` が信号規約と回路ブロックの正本。回路の式を変えるときは `model/gates.mjs` も同じ結線に直す。変更時は `node model/verify.mjs`。IC の機能・定格・遅延は一次資料で確かめ、目視した値と文字層で読んだだけの値を区別して書く。資料の要約と未検証設計を区別し、X5Y2DP本体の仕様や既存7400sCCPをここで変更しない。
 
+## サブモジュール
+
+- `quint/` は [quint-logic](https://github.com/radiann-kswg/quint-logic)（五行 X の演算を JavaScript・Unity C#・.NET C# で使うパッケージ）。中は直接編集せず、quint-logic のリポジトリで直してから参照先を進める。
+- 演算の定義の正本は `docs/ARCHITECTURE.md` のままで、quint-logic がそれに従う。定義を変えるときは `docs/ARCHITECTURE.md` と `model/decimal.mjs` を先に直し、quint-logic を合わせてから参照先を進める。
+- `model/decimal.mjs` と `model/gates.mjs` は `quint/` を読み込まない。このリポジトリを `structure/` として参照する側が、入れ子のサブモジュールを取得しなくても動くようにするため。`node model/verify.mjs` は `quint/` があるときだけ両者の一致を確かめ、無ければその照合を省いたことを結果に書く。
+- 取得は `git submodule update --init quint`。
+
 ## 設計資料（PDF 変換付きのマークダウン）
 
 設計の文書は Markdown を正本にし、PDF は `scripts/build_handout.py` でそこから組む。PDF のための写しを作らない。書式は `docs/handouts/README.md`。

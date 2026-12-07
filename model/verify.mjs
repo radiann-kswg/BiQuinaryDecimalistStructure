@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {existsSync} from 'node:fs';
 import {addDigit, add5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, xorDigit} from './decimal.mjs';
 import {digitSlice, displayLines, invalid, linesOk, regStep, wordSlice, WIRE5, wire5Level, wire5Rx, wire5Taps, wire5Tx} from './gates.mjs';
 
@@ -48,6 +49,22 @@ for (let a = 0; a < 5; a++) {
 }
 
 assert.deepEqual([rel5(...ix('木金')), rel5(...ix('火水'))], [3, 3]);  // 十字配置で向かい合う組は相剋（金剋木、水剋火）
+
+// quint/（quint-logic サブモジュール）を取得してあれば、そのソフトウェア実装が上の定義と同じかを確かめる
+const quintUrl = new URL('../quint/js/quint.js', import.meta.url);
+let quintNote = 'quint-logic not checked out (skipped)';
+if (existsSync(quintUrl)) {
+  const q = await import(quintUrl);
+  for (let a = 0; a < 5; a++) {
+    assert.deepEqual([q.generate(a), q.overcome(a), q.overcomeBy(a), q.generatedBy(a), q.mirror(a)],
+      [add5(a, 1), add5(a, 2), add5(a, 3), add5(a, 4), mir5(a)]);
+    for (let b = 0; b < 5; b++) {
+      assert.deepEqual([q.add(a, b), q.relation(a, b), q.multiply(a, b), q.min(a, b), q.max(a, b)],
+        [add5(a, b), rel5(a, b), mul5(a, b), Math.min(a, b), Math.max(a, b)]);
+    }
+  }
+  quintNote = 'quint-logic agrees on 150 cases';
+}
 
 // 奇偶の読みと桁の論理演算、283二段の加算式
 for (let a = 0; a < 10; a++) {
@@ -177,4 +194,4 @@ w5lv.forEach(([lo, hi], i) => {                                     // i+1 段�
 });
 w5margin = w5margin * W5.vcc - W5.vos;
 assert.ok(w5margin > 0.05, `five-level wire margin ${w5margin}`);    // 残りは GND の電位差と雑音のぶん
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV)`);
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV), ${quintNote}`);
