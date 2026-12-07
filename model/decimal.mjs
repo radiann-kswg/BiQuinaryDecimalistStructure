@@ -33,6 +33,9 @@ export const add5 = (a, b) => (phase(a) + phase(b)) % 5;
 export const rel5 = (a, b) => (phase(b) - phase(a) + 5) % 5; // 0比和 1 aがbを生む 2 aがbを剋す 3 bがaを剋す 4 bがaを生む
 export const mul5 = (a, b) => (phase(a) * phase(b)) % 5;
 export const mir5 = x => 4 - phase(x);
+// 勝・負: 関係が奇数（a が b を生む、b が a を剋す）なら b が勝つ
+export const win5 = (a, b) => rel5(a, b) % 2 ? b : a;
+export const lose5 = (a, b) => rel5(a, b) % 2 ? a : b;
 
 // 奇偶 P = d mod 2 = Y xor X0
 export function parity(code) {
