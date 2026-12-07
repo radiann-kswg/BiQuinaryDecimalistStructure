@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {addDigit, add5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, xorDigit} from './decimal.mjs';
+import {addDigit, add5, lose5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, win5, xorDigit} from './decimal.mjs';
 import {digitSlice, displayLines, invalid, linesOk, regStep, wordSlice, WIRE5, wire5Level, wire5Rx, wire5Taps, wire5Tx} from './gates.mjs';
 
 const codes = Array.from({length:16}, (_, c) => c).filter(c => {
@@ -29,9 +29,11 @@ for (const d of codes) {
 const ix = s => [...s].map(c => '木火土金水'.indexOf(c));
 for (const [a, b] of ['木火','火土','土金','金水','水木'].map(ix)) {
   assert.deepEqual([add5(a, 1), rel5(a, b), rel5(b, a)], [b, 1, 4]);
+  assert.deepEqual([win5(a, b), lose5(a, b)], [b, a]);             // 相生の組は生じられる側が勝つ
 }
 for (const [a, b] of ['木土','土水','水火','火金','金木'].map(ix)) {
   assert.deepEqual([add5(a, 2), rel5(a, b), rel5(b, a)], [b, 2, 3]);
+  assert.deepEqual([win5(a, b), lose5(a, b)], [a, b]);             // 相剋の組は剋す側が勝つ
 }
 const rotl5 = v => ((v << 1) | (v >> 4)) & 31;
 const rev5 = v => [0,1,2,3,4].reduce((r, i) => r | (((v >> i) & 1) << (4 - i)), 0);
@@ -45,10 +47,15 @@ for (let a = 0; a < 5; a++) {
     assert.equal(mir5(Math.min(a, b)), Math.max(mir5(a), mir5(b))); // ド・モルガン則
     const t = rel5(b, a), t4 = mul5(mul5(t, t), mul5(t, t));
     assert.equal(rel5(t4, 1), Number(a === b));                    // 指示関数 1-(a-b)^4
+    assert.deepEqual([win5(a, b), lose5(a, b)], [win5(b, a), lose5(b, a)]);   // 勝・負の交換律
+    assert.deepEqual([win5(a, lose5(a, b)), lose5(a, win5(a, b))], [a, a]);   // 吸収律
+    assert.equal(mir5(win5(a, b)), lose5(mir5(a), mir5(b)));       // 鏡映は勝と負を入れ替える
+    assert.equal(win5(a, b), rel5(a, b) & 1 ? b : a);              // 関係の最下位ビットで選ぶ
   }
 }
 
 assert.deepEqual([rel5(...ix('木金')), rel5(...ix('火水'))], [3, 3]);  // 十字配置で向かい合う組は相剋（金剋木、水剋火）
+assert.notEqual(win5(win5(0, 1), 2), win5(0, win5(1, 2)));         // 勝は結合律を満たさない（木・火・土）
 
 // quint/（quint-logic サブモジュール）を取得してあれば、そのソフトウェア実装が上の定義と同じかを確かめる
 const quintUrl = new URL('../quint/js/quint.js', import.meta.url);
@@ -59,11 +66,11 @@ if (existsSync(quintUrl)) {
     assert.deepEqual([q.generate(a), q.overcome(a), q.overcomeBy(a), q.generatedBy(a), q.mirror(a)],
       [add5(a, 1), add5(a, 2), add5(a, 3), add5(a, 4), mir5(a)]);
     for (let b = 0; b < 5; b++) {
-      assert.deepEqual([q.add(a, b), q.relation(a, b), q.multiply(a, b), q.min(a, b), q.max(a, b)],
-        [add5(a, b), rel5(a, b), mul5(a, b), Math.min(a, b), Math.max(a, b)]);
+      assert.deepEqual([q.add(a, b), q.relation(a, b), q.multiply(a, b), q.min(a, b), q.max(a, b), q.prevail(a, b), q.succumb(a, b)],
+        [add5(a, b), rel5(a, b), mul5(a, b), Math.min(a, b), Math.max(a, b), win5(a, b), lose5(a, b)]);
     }
   }
-  quintNote = 'quint-logic agrees on 150 cases';
+  quintNote = 'quint-logic agrees on 200 cases';
 }
 
 // 奇偶の読みと桁の論理演算、283二段の加算式
