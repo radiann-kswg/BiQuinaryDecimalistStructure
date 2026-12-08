@@ -1,0 +1,136 @@
+{
+  "part": "74x148",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/SN74HC/SN74HC148.PDF",
+    "doc_id": "SCLS109H",
+    "revision": "April 2004 - Revised March 2022",
+    "page": 3,
+    "table": "5 Pin Configuration and Functions（J, D, N or NS Package, Top View）。論理は p.9 Table 8-1 Function Table",
+    "checked": "2026-12-06",
+    "method": "PDF を PNG 化して目視（collection/CLAUDE.md の手順）。ピン配置図を読み取り、機能表（p.9）で論理を確認",
+    "confidence": 95
+  },
+  "dir_values": [
+    "input",
+    "output",
+    "tri_state",
+    "open_collector",
+    "bidirectional",
+    "nc",
+    "power",
+    "ground"
+  ],
+  "pins": {
+    "1": {
+      "name": "~{4}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "~{5}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "3": {
+      "name": "~{6}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "4": {
+      "name": "~{7}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "5": {
+      "name": "~{EI}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "6": {
+      "name": "~{A2}",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "7": {
+      "name": "~{A1}",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "~{A0}",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "10": {
+      "name": "~{0}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "11": {
+      "name": "~{1}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "12": {
+      "name": "~{2}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "13": {
+      "name": "~{3}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "14": {
+      "name": "~{GS}",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "15": {
+      "name": "~{EO}",
+      "dir": "output",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  },
+  "notes": [
+    "TI の図は上線なしだが、機能表（p.9）のとおり入力 0〜7・EI・出力 A2〜A0・GS・EO はすべて負論理なので active_low とした",
+    "入力 7 が最優先。EI=H で全出力 H。EI=L かつ全入力 H で A=HHH、GS=H、EO=L"
+  ]
+}

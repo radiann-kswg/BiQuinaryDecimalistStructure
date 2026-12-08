@@ -1,0 +1,110 @@
+{
+  "part": "74x173",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TOSHIBA/TC74HC173AF.PDF",
+    "doc_id": "TC74HC173AP/AF",
+    "revision": "2014-03-01",
+    "page": 1,
+    "table": "Pin Assignment（TOP VIEW）。論理は p.2 の IEC Logic Symbol と Truth Table",
+    "checked": "2026-12-06",
+    "method": "PDF を PNG 化して目視（collection/CLAUDE.md の手順）。ピン配置図と IEC 論理記号（p.2）のピン番号を相互確認",
+    "confidence": 95
+  },
+  "dir_values": [
+    "input",
+    "output",
+    "tri_state",
+    "open_collector",
+    "bidirectional",
+    "nc",
+    "power",
+    "ground"
+  ],
+  "pins": {
+    "1": {
+      "name": "~{M}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "~{N}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "3": {
+      "name": "1Q",
+      "dir": "tri_state"
+    },
+    "4": {
+      "name": "2Q",
+      "dir": "tri_state"
+    },
+    "5": {
+      "name": "3Q",
+      "dir": "tri_state"
+    },
+    "6": {
+      "name": "4Q",
+      "dir": "tri_state"
+    },
+    "7": {
+      "name": "CK",
+      "dir": "input",
+      "attr": [
+        "clock"
+      ]
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "~{G1}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "10": {
+      "name": "~{G2}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "11": {
+      "name": "4D",
+      "dir": "input"
+    },
+    "12": {
+      "name": "3D",
+      "dir": "input"
+    },
+    "13": {
+      "name": "2D",
+      "dir": "input"
+    },
+    "14": {
+      "name": "1D",
+      "dir": "input"
+    },
+    "15": {
+      "name": "CLR",
+      "dir": "input"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  },
+  "notes": [
+    "東芝の図は上線なしだが、真理値表（p.2）のとおり G1・G2 は両方 L でデータを取り込み、M・N は両方 L で出力が有効なので active_low とした",
+    "CLR は H で非同期クリア（Q=L）。G1・G2 はクロックの立ち上がりで効く同期のデータイネーブル。M か N が H で出力は Hi-Z",
+    "この資料の全ページに「Not Recommended for New Design」の透かしがある。購入候補は TI の CD74HC173E で、その資料は未収集。採用前に CD74HC173 のデータシートでピン配置と論理を照合し直す"
+  ]
+}

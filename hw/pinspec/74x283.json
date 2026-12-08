@@ -1,0 +1,94 @@
+{
+  "part": "74x283",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TI(TexasInstruments)/CD74HC/CD74HC283.PDF",
+    "doc_id": "SCHS176E",
+    "revision": "November 1997 - Revised July 2022",
+    "page": 3,
+    "table": "4 Pin Configuration and Functions（J, N, or D package, Top View）",
+    "checked": "2026-12-06",
+    "method": "PDF を PNG 化して目視（collection/CLAUDE.md の手順）。ピン配置図から読み取り",
+    "confidence": 95
+  },
+  "dir_values": [
+    "input",
+    "output",
+    "tri_state",
+    "open_collector",
+    "bidirectional",
+    "nc",
+    "power",
+    "ground"
+  ],
+  "pins": {
+    "1": {
+      "name": "S1",
+      "dir": "output"
+    },
+    "2": {
+      "name": "B1",
+      "dir": "input"
+    },
+    "3": {
+      "name": "A1",
+      "dir": "input"
+    },
+    "4": {
+      "name": "S0",
+      "dir": "output"
+    },
+    "5": {
+      "name": "A0",
+      "dir": "input"
+    },
+    "6": {
+      "name": "B0",
+      "dir": "input"
+    },
+    "7": {
+      "name": "CIN",
+      "dir": "input"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "COUT",
+      "dir": "output"
+    },
+    "10": {
+      "name": "S3",
+      "dir": "output"
+    },
+    "11": {
+      "name": "B3",
+      "dir": "input"
+    },
+    "12": {
+      "name": "A3",
+      "dir": "input"
+    },
+    "13": {
+      "name": "S2",
+      "dir": "output"
+    },
+    "14": {
+      "name": "A2",
+      "dir": "input"
+    },
+    "15": {
+      "name": "B2",
+      "dir": "input"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  },
+  "notes": [
+    "この資料のビット番号は 0 始まり（A0 が最下位）。1 始まり（A1〜A4、Σ1〜Σ4）で書く資料と番号が 1 ずれる",
+    "同ページに Pin Functions 表は無く、方向は名称（A・B・CIN が入力、S・COUT が出力）による"
+  ]
+}

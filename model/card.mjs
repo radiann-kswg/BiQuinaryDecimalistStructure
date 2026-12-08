@@ -1,0 +1,112 @@
+// hw/cards/<card>/card.json の結線どおりに IC の動作モデルをつないで評価する。
+// 組合せ回路は settle、順序回路は tick（共通クロックの立ち上がり 1 回）で進める。
+import { readFileSync } from 'node:fs';
+
+const root = new URL('..', import.meta.url);
+const json = p => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
+const gate = f => ({ out: v => ({ '1Y': f(v['1A'], v['1B']), '2Y': f(v['2A'], v['2B']), '3Y': f(v['3A'], v['3B']), '4Y': f(v['4A'], v['4B']) }) });
+const word = (v, names) => { let r = 0; for (let i = 0; i < names.length; i++) r |= v[names[i]] << i; return r; };
+const bits = (x, names, inv = 0, o = {}) => { for (let i = 0; i < names.length; i++) o[names[i]] = ((x >> i) & 1) ^ inv; return o; };
+const pinNames = (pre, post = '') => [1, 2, 3, 4].map(i => `${pre}${i}${post}`);
+const Q4 = pinNames('', 'Q'), D4 = pinNames('', 'D'), Q4n = pinNames('~{', 'Q}');
+const A4 = ['A0', 'A1', 'A2', 'A3'], B4 = ['B0', 'B1', 'B2', 'B3'], S4 = ['S0', 'S1', 'S2', 'S3'];
+
+// 型番 → 動作モデル。v はピン名（pinspec の name）→ 値、q は内部状態。
+//   out(v, q): 出力ピン名 → 値   clock(v, q): クロックの立ち上がり後の q
+//   clear(v): 非同期クリアが効いていれば true   async: 出力がクロックを待たずに従う入力ピン
+const MODELS = {
+  '74x86': gate((a, b) => a ^ b),
+  '74x08': gate((a, b) => a & b),
+  '74x32': gate((a, b) => a | b),
+  '74x02': gate((a, b) => 1 ^ (a | b)),
+  '74x14': { out: v => Object.fromEntries([1, 2, 3, 4, 5, 6].map(i => [`${i}Y`, 1 ^ v[`${i}A`]])) },
+  '74x283': { out: v => {
+    const s = word(v, A4) + word(v, B4) + v.CIN;
+    return bits(s, S4, 0, { COUT: s >> 4 });
+  } },
+  '74x138': { out: v => {
+    const on = v.G1 & (1 ^ v['~{G2A}']) & (1 ^ v['~{G2B}']), sel = word(v, ['A', 'B', 'C']);
+    return Object.fromEntries([0, 1, 2, 3, 4, 5, 6, 7].map(i => [`~{Y${i}}`, Number(!(on && sel === i))]));
+  } },
+  '74x139': { out: v => Object.fromEntries([1, 2].flatMap(h => [0, 1, 2, 3].map(i =>
+    [`~{${h}Y${i}}`, Number(v[`~{${h}G}`] || word(v, [`${h}A`, `${h}B`]) !== i)]))) },
+  '74x148': { out: v => {
+    const k = v['~{EI}'] ? -1 : [7, 6, 5, 4, 3, 2, 1, 0].find(i => !v[`~{${i}}`]) ?? -1;
+    return { ...bits(k < 0 ? 0 : k, ['~{A0}', '~{A1}', '~{A2}'], 1), '~{GS}': Number(k < 0), '~{EO}': Number(v['~{EI}'] || k >= 0) };
+  } },
+  '74x688': { out: v => ({ '~{P=Q}': Number(v['~{OE}'] || [0, 1, 2, 3, 4, 5, 6, 7].some(i => v[`P${i}`] !== v[`Q${i}`])) }) },
+  '74x173': {  // 出力制御 M・N は L 固定の使い方だけを扱う
+    out: (v, q) => { if (v['~{M}'] | v['~{N}']) throw new Error('74x173: M・N が L でない'); return bits(q, Q4); },
+    clock: (v, q) => (v['~{G1}'] | v['~{G2}'] ? q : word(v, D4)),
+    clear: v => v.CLR === 1, async: ['CLR', '~{M}', '~{N}'],
+  },
+  '74x175': {
+    out: (v, q) => bits(q, Q4n, 1, bits(q, Q4)),
+    clock: v => word(v, D4),
+    clear: v => v['~{CLR}'] === 0, async: ['~{CLR}'],
+  },
+};
+const SHARED = new Set(['VCC', 'GND', 'CLK']);  // どのカードでも同じ線
+
+// instances: [{ card, name, nets: { カード内のネット名: 全体のネット名 } }]
+// nets に無いネットは `${name}.${ネット名}` になる（name が空ならそのまま）。VCC・GND・CLK は共通。
+export function loadUnit(instances) {
+  const ics = [], pull = {};
+  for (const { card, name = '', nets = {} } of instances) {
+    const g = n => nets[n] ?? (SHARED.has(n) || !name ? n : `${name}.${n}`);
+    for (const c of json(`hw/cards/${card}/card.json`).components) {
+      if (c.kind === 'R' || c.kind === 'RN') {  // 電源へつながる抵抗は、駆動元の無いネットのレベルを決める
+        const [com, ...rest] = Object.keys(c.pins).sort((a, b) => a - b).map(k => g(c.pins[k]));
+        for (const n of rest) for (const [a, b] of [[com, n], [n, com]]) if (a === 'VCC' || a === 'GND') pull[b] = Number(a === 'VCC');
+      }
+      if (!c.part) continue;
+      const model = MODELS[c.part];
+      if (!model) throw new Error(`${c.ref}: ${c.part} の動作モデルが無い`);
+      const pins = Object.entries(json(`hw/pinspec/${c.part}.json`).pins).map(([num, p]) => ({ ...p, net: c.pins[num] === 'NC' ? null : g(c.pins[num]) }));
+      const ck = pins.find(p => p.attr?.includes('clock'));
+      if (ck && ck.net !== 'CLK') throw new Error(`${name}${c.ref}: クロック入力が共通クロック CLK でない（${ck.net}）`);
+      ics.push({ id: `${name}.${c.ref}`, model, ins: pins.filter(p => p.dir === 'input'),
+        outs: pins.filter(p => (p.dir === 'output' || p.dir === 'tri_state') && p.net !== null) });
+    }
+  }
+  // 出力が従う入力の順に並べ替える（1 巡で値が落ち着くようにする。帰還があれば settle が検出する）
+  const maker = new Map(ics.flatMap(ic => ic.outs.map(p => [p.net, ic]))), order = [], seen = new Set();
+  const visit = ic => {
+    if (seen.has(ic)) return;
+    seen.add(ic);
+    for (const p of ic.ins) if ((!ic.model.async || ic.model.async.includes(p.name)) && maker.has(p.net)) visit(maker.get(p.net));
+    order.push(ic);
+  };
+  ics.forEach(visit);
+  ics.splice(0, ics.length, ...order);
+  const seq = ics.filter(ic => ic.model.clock);
+  const read = (ic, net) => { const v = {}; for (const p of ic.ins) v[p.name] = net[p.net] ?? 0; return v; };
+  // inputs: 外から与えるネット → 0/1。state: 順序回路の IC の id → 内部状態（非同期クリアが効いていれば 0 に書き換える）
+  function settle(inputs, state = {}) {
+    const net = { ...pull, GND: 0, VCC: 1, ...inputs };
+    for (let pass = 0; pass <= ics.length + 1; pass++) {
+      let changed = false;
+      for (const ic of ics) {
+        const v = read(ic, net);
+        const out = ic.model.out(v, ic.model.clear?.(v) ? 0 : state[ic.id] ?? 0);
+        for (const p of ic.outs) if (net[p.net] !== out[p.name]) { net[p.net] = out[p.name]; changed = true; }
+      }
+      if (!changed) {
+        for (const ic of ics) for (const p of ic.ins) if (net[p.net] === undefined) throw new Error(`${ic.id}: 入力 ${p.net} に駆動元が無い`);
+        for (const ic of seq) if (ic.model.clear(read(ic, net))) state[ic.id] = 0;  // 値が落ち着いてから状態へ書く
+        return net;
+      }
+    }
+    throw new Error('値が落ち着かない（帰還がある）');
+  }
+  // クロックの立ち上がり 1 回。立ち上がりの前の値で次の状態を決める。戻り値は立ち上がりの前に落ち着いたネット
+  function tick(inputs, state) {
+    const net = settle(inputs, state);
+    const next = seq.map(ic => { const v = read(ic, net); return [ic.id, ic.model.clear(v) ? 0 : ic.model.clock(v, state[ic.id] ?? 0)]; });
+    for (const [id, q] of next) state[id] = q;
+    settle(inputs, state);  // 立ち上がりのあとも非同期クリアが効いている IC を 0 にする
+    return net;
+  }
+  return { settle, tick, seq: seq.map(ic => ic.id) };
+}
+export const loadCard = card => loadUnit([{ card }]);

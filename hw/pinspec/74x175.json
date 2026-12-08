@@ -1,0 +1,100 @@
+{
+  "part": "74x175",
+  "package_pins": 16,
+  "source": {
+    "file": "datasheets/_download/TOSHIBA/TC74HC175AP.PDF",
+    "doc_id": "TC74HC175AP/AF",
+    "revision": "2014-03-01",
+    "page": 1,
+    "table": "Pin Assignment（TOP VIEW）。論理は p.2 の Truth Table",
+    "checked": "2026-12-08",
+    "method": "PDF を PNG 化して目視。ピン配置図と真理値表（p.2）を相互確認",
+    "confidence": 95
+  },
+  "dir_values": [
+    "input",
+    "output",
+    "tri_state",
+    "open_collector",
+    "bidirectional",
+    "nc",
+    "power",
+    "ground"
+  ],
+  "pins": {
+    "1": {
+      "name": "~{CLR}",
+      "dir": "input",
+      "attr": [
+        "active_low"
+      ]
+    },
+    "2": {
+      "name": "1Q",
+      "dir": "output"
+    },
+    "3": {
+      "name": "~{1Q}",
+      "dir": "output"
+    },
+    "4": {
+      "name": "1D",
+      "dir": "input"
+    },
+    "5": {
+      "name": "2D",
+      "dir": "input"
+    },
+    "6": {
+      "name": "~{2Q}",
+      "dir": "output"
+    },
+    "7": {
+      "name": "2Q",
+      "dir": "output"
+    },
+    "8": {
+      "name": "GND",
+      "dir": "ground"
+    },
+    "9": {
+      "name": "CK",
+      "dir": "input",
+      "attr": [
+        "clock"
+      ]
+    },
+    "10": {
+      "name": "3Q",
+      "dir": "output"
+    },
+    "11": {
+      "name": "~{3Q}",
+      "dir": "output"
+    },
+    "12": {
+      "name": "3D",
+      "dir": "input"
+    },
+    "13": {
+      "name": "4D",
+      "dir": "input"
+    },
+    "14": {
+      "name": "~{4Q}",
+      "dir": "output"
+    },
+    "15": {
+      "name": "4Q",
+      "dir": "output"
+    },
+    "16": {
+      "name": "VCC",
+      "dir": "power"
+    }
+  },
+  "notes": [
+    "CLR は L で非同期クリア（Q=L、Q の反転=H）。CK の立ち上がりで D を取り込む（p.2 の真理値表）",
+    "資料のファイル名は 7400SeriesCollection の datasheets/_download/ からの相対。PDF は Git 管理外"
+  ]
+}
