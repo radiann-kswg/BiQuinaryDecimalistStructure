@@ -7,7 +7,7 @@
 - 状態: draft
 - 回路図: [`digit.kicad_sch`](digit.kicad_sch) / [`svg/digit.svg`](svg/digit.svg)
 
-- 補足: 結線の正本は docs/ELECTRICAL.md の 3 章（十進桁スライス）。式を変えるときは model/gates.mjs の digitSlice も同じ結線に直す。
+- 補足: 式（論理の仕様）の正本は docs/ELECTRICAL.md の 3 章（十進桁スライス）、部品のピン結線の正本はこの card.json。式を変えるときは、この結線と model/gates.mjs の digitSlice を同じ式に直す。
 - 補足: 同じカードを桁の数だけ並べる。最下位桁の CIN には K を、上位桁の CIN には下位桁の COUT をつなぐ。K・MIR・INV・CE は全桁に共通。
 - 補足: K の整形（LCING = K and not CE）は U9 の余りゲートでカードごとに作る。最下位桁では C0 = K or LCING = K になる。
 - 補足: BAD は桁ごとの出力。同じ桁の cell カードの BAD へ入れる（全桁ぶんのまとめは common カード）。
