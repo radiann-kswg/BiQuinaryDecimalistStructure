@@ -73,6 +73,49 @@ if (existsSync(quintUrl)) {
   quintNote = 'quint-logic agrees on 200 cases';
 }
 
+// 平衡 5 進の読み s = X−2 と符号つきの関係 r（docs/ARCHITECTURE.md「兄弟パッケージとの接点」）
+const srel5 = (a, b) => (rel5(a, b) + 2) % 5 - 2;
+for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) {
+  const r = srel5(a, b);
+  assert.deepEqual([Math.sign(r), Math.abs(r)], [[0, 1, 1, -1, -1][rel5(a, b)], [0, 1, 2, 2, 1][rel5(a, b)]]); // 符号が向き、絶対値が生（1）・剋（2）
+  assert.equal(srel5(mir5(a), mir5(b)), -r || 0);                  // 鏡映は向きだけを逆にする
+  assert.equal(win5(a, b) === b && a !== b, r === 1 || r === -2);  // B が勝つのは +1 と −2
+}
+// radix/（balanced-radix サブモジュール）を取得してあれば、平衡 5 進の演算と RAID 風の P が上の対応どおりかを確かめる
+const radixUrl = new URL('../radix/js/balanced-radix.js', import.meta.url);
+let radixNote = 'balanced-radix not checked out (skipped)';
+if (existsSync(radixUrl)) {
+  const R = await import(radixUrl);
+  const one = x => R.fromUnsigned(5, [x]), s = w => w.digits[0], x = w => R.toUnsigned(w)[0];
+  let n = 0;
+  for (let a = 0; a < 5; a++) {
+    assert.equal(s(one(a)), a - 2);                                // 土が 0
+    assert.equal(x(R.negate(one(a))), mir5(a));                    // 鏡映 = 符号反転
+    assert.equal(x(R.add(one(a), one(3)).word), add5(a, 1));       // 相生 = 1（s で）を足して桁上げを捨てる
+    for (let b = 0; b < 5; b++, n++) {
+      assert.deepEqual([x(R.and(one(a), one(b))), x(R.or(one(a), one(b)))], [Math.min(a, b), Math.max(a, b)]);
+      assert.equal(x(R.add(one(a), one(b)).word), (a + b + 3) % 5); // 平衡の和は土が単位元
+      assert.equal(s(R.subtract(one(b), one(a)).word), srel5(a, b)); // 差 sB−sA が符号つきの関係
+    }
+  }
+  for (const cols of [[0, 3], [4, 1, 2], [2, 2, 4, 0], [3, 1, 4, 1, 0]]) {   // P の五行は ΣX − 2(n−1)
+    const sum = cols.reduce((t, c) => t + c, 0);
+    assert.equal(x(R.parity(cols.map(one))), ((sum - 2 * (cols.length - 1)) % 5 + 5) % 5);
+    n++;
+  }
+  radixNote = `balanced-radix agrees on ${n} cases`;
+}
+
+// RAID 風の保守: P は全列の桁の XOR、失われた 1 列は残りの桁の XOR S と P の関係で戻る（桁スライスの関係モード）
+let raid = 0;
+for (let m = 0; m < 1000; m++) {                                    // 十進桁 3 列の全 1000 通り
+  const ds = [m % 10, Math.floor(m / 10) % 10, Math.floor(m / 100)].map(p), P = ds.reduce(xorDigit);
+  for (let k = 0; k < 3; k++, raid++) {
+    const S = ds.filter((_, i) => i !== k).reduce(xorDigit);
+    assert.equal(digitSlice({a: S, b: P, mir: 1, ce: 0, lcin: 1}).code, ds[k]);
+  }
+}
+
 // 奇偶の読みと桁の論理演算、283二段の加算式
 for (let a = 0; a < 10; a++) {
   const A = p(a);
@@ -119,6 +162,8 @@ for (const A of codes) {
   assert.equal(digitSlice({a: A, b: p(1), ce: 0}).code, Y | add5(X, 1));  // 相生
   assert.equal(digitSlice({a: A, b: p(2), ce: 0}).code, Y | add5(X, 2));  // 相剋
   assert.equal(op({lcin: 1}), Y | add5(X, 1));                      // 相生は lcin でも同じ
+  assert.equal(digitSlice({a: A, b: p(4), ce: 0}).code, Y | add5(X, 4));  // 生じる元
+  assert.equal(digitSlice({a: A, b: p(3), ce: 0}).code, Y | add5(X, 3));  // 剋す元
   assert.equal(op({mir: 1}), Y | mir5(X));                          // 鏡映
   assert.equal(op({inv: 1}), (Y ^ 8) | X);                          // 転
   assert.equal(u(op({mir: 1, inv: 1})), 9 - u(A));                  // 九の補数
@@ -201,4 +246,4 @@ w5lv.forEach(([lo, hi], i) => {                                     // i+1 段�
 });
 w5margin = w5margin * W5.vcc - W5.vos;
 assert.ok(w5margin > 0.05, `five-level wire margin ${w5margin}`);    // 残りは GND の電位差と雑音のぶん
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV), ${quintNote}`);
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register, ${raid} RAID-style recoveries, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV), ${quintNote}, ${radixNote}`);
