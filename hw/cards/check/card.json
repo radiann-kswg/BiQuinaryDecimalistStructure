@@ -1,0 +1,215 @@
+{
+ "card": "check",
+ "title": "2+5 線の検査（基板間を 2+5 線で渡す箇所に置く）",
+ "roles": [
+  "CHECK"
+ ],
+ "status": "draft",
+ "notes": [
+  "結線の正本は docs/ELECTRICAL.md の 4 章「2+5 線の検査」。式を変えるときは model/gates.mjs の linesOk も同じ結線に直す。",
+  "任意のカード。基板間を 2+5 線で渡す受け側にだけ置く。LFREQ_n は common カードの FREQ0_n〜FREQ3_n の空きへ入れられる。",
+  "74HC148 の出力（反転した番号）をそのまま 74HC138 の選択入力へ入れるので、入力 k に対して 138 の Y(7−k)_n が L になる。",
+  "検査の出力は入力が変わる途中で一瞬違う値を出し得る。クロックで取り込む先（common カード）にだけつなぐ。",
+  "カードコネクタは暫定（2.54 mm ピッチの 2 × 6 ピンヘッダを想定）。基板の形を決めるときに確定する。",
+  "model/verify.mjs が、この card.json の結線を IC の動作モデルでつないで評価し、ゲート単位のモデルと全 128 状態で照合する。"
+ ],
+ "connector": {
+  "ref": "J1",
+  "note": "暫定 2 × 6（12 極）。VCC 2・GND 2",
+  "signals": [
+   "VCC",
+   "GND",
+   "LY_MOON_n",
+   "LY_SUN_n",
+   "LX_WOOD_n",
+   "LX_FIRE_n",
+   "LX_EARTH_n",
+   "LX_METAL_n",
+   "LX_WATER_n",
+   "LFREQ_n",
+   "GND",
+   "VCC"
+  ]
+ },
+ "nets": {
+  "LY_MOON_n": "月の線。L で能動。入力",
+  "LY_SUN_n": "日の線。L で能動。入力",
+  "LX_WOOD_n": "木の線。L で能動。入力",
+  "LX_FIRE_n": "火の線。L で能動。入力",
+  "LX_EARTH_n": "土の線。L で能動。入力",
+  "LX_METAL_n": "金の線。L で能動。入力",
+  "LX_WATER_n": "水の線。L で能動。入力",
+  "LFREQ_n": "2+5 線が有効な 10 状態のどれでもないとき L。出力",
+  "LEQ_n": "74HC688 の一致出力。L で正常",
+  "YX": "LY_MOON_n xor LY_SUN_n。陰陽の 2 本のうちちょうど 1 本が能動のとき H",
+  "EA0..2_n": "74HC148 の出力（能動な五行の線の番号の反転）",
+  "K0..4": "番号から復号し直した五行の線（木〜水）。元の 5 線と比べる"
+ },
+ "components": [
+  {
+   "ref": "U1",
+   "part": "74x148",
+   "device": "SN74HC148N",
+   "role": "五行の 5 線を番号にする（入力 0〜4 = 木〜水）",
+   "pins": {
+    "1": "LX_WATER_n",
+    "2": "VCC",
+    "3": "VCC",
+    "4": "VCC",
+    "5": "GND",
+    "6": "EA2_n",
+    "7": "EA1_n",
+    "8": "GND",
+    "9": "EA0_n",
+    "10": "LX_WOOD_n",
+    "11": "LX_FIRE_n",
+    "12": "LX_EARTH_n",
+    "13": "LX_METAL_n",
+    "14": "NC",
+    "15": "NC",
+    "16": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc148.pdf",
+   "nc": {
+    "14": "GS は使わない（能動な線が無い場合は 688 の不一致で分かる）",
+    "15": "EO は使わない"
+   }
+  },
+  {
+   "ref": "U2",
+   "part": "74x138",
+   "device": "SN74HC138N",
+   "role": "番号を 5 線へ復号し直す（Y7_n〜Y3_n = 木〜水）",
+   "pins": {
+    "1": "EA0_n",
+    "2": "EA1_n",
+    "3": "EA2_n",
+    "4": "GND",
+    "5": "GND",
+    "6": "VCC",
+    "7": "K0",
+    "8": "GND",
+    "9": "K1",
+    "10": "K2",
+    "11": "K3",
+    "12": "K4",
+    "13": "NC",
+    "14": "NC",
+    "15": "NC",
+    "16": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc138.pdf",
+   "nc": {
+    "13": "入力 5 は H 固定なので出ない",
+    "14": "入力 6 は H 固定なので出ない",
+    "15": "入力 7 は H 固定なので出ない"
+   }
+  },
+  {
+   "ref": "U3",
+   "part": "74x688",
+   "device": "SN74HC688N",
+   "role": "元の 5 線と復号し直した 5 線の比較、陰陽の検査",
+   "pins": {
+    "1": "GND",
+    "2": "LX_WOOD_n",
+    "3": "K0",
+    "4": "LX_FIRE_n",
+    "5": "K1",
+    "6": "LX_EARTH_n",
+    "7": "K2",
+    "8": "LX_METAL_n",
+    "9": "K3",
+    "10": "GND",
+    "11": "LX_WATER_n",
+    "12": "K4",
+    "13": "YX",
+    "14": "VCC",
+    "15": "VCC",
+    "16": "VCC",
+    "17": "VCC",
+    "18": "VCC",
+    "19": "LEQ_n",
+    "20": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc688.pdf"
+  },
+  {
+   "ref": "U4",
+   "part": "74x86",
+   "device": "SN74HC86N",
+   "role": "陰陽の排他（YX）と出力の反転（LFREQ_n）",
+   "pins": {
+    "1": "LY_MOON_n",
+    "2": "LY_SUN_n",
+    "3": "YX",
+    "4": "LEQ_n",
+    "5": "VCC",
+    "6": "LFREQ_n",
+    "7": "GND",
+    "8": "NC",
+    "9": "GND",
+    "10": "GND",
+    "11": "NC",
+    "12": "GND",
+    "13": "GND",
+    "14": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc86.pdf",
+   "nc": {
+    "8": "使わないゲートの出力",
+    "11": "使わないゲートの出力"
+   }
+  },
+  {
+   "ref": "C1",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U1 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U2 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C3",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U3 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C4",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U4 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C5",
+   "kind": "CP",
+   "value": "47u/16V",
+   "role": "カードの電源の平滑（接続口の近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  }
+ ]
+}

@@ -46,12 +46,18 @@ export function digitSlice({ a, b, cin = 0, mir = 0, inv = 0, ce = 1, lcin = 0 }
   return { code: (y << 3) | (u2.s & 7), c5, cout, parity: y ^ bit(u2.s, 0) };
 }
 
-// 表示の復号。戻り値は L で点灯する 2+5 線: ビット6 日_n、ビット5 月_n、ビット4..0 水_n..木_n
-export function displayLines(code) {
-  const x_n = hc138(code & 7, 1, 0, 0) & 31;     // X=5..7 は未接続の Y5_n..Y7_n に当たり、五行は点かない
-  const y_n = hc139(bit(code, 3), invalid(code)) & 3;
-  return (y_n << 5) | x_n;
+// 74HC02 の 1 ゲート
+export const nor = (a, b) => 1 ^ (a | b);
+
+// 桁セル（cell カード）の組合せ部。q は 74HC173 が持つ符号、bad は同じ桁の B の INVALID。
+// lines_n は L で点灯する 2+5 線: ビット6 日_n、ビット5 月_n、ビット4..0 水_n..木_n。freq_n は L で書込みの停止を求める
+export function cellOut(q, bad = 0) {
+  const ainv = nor(nor(bit(q, 2), bit(q, 2)), nor(bit(q, 1), bit(q, 0)));  // 74HC02 ×3: レジスタの中身が無効
+  const x_n = hc138(q & 7, 1, 0, 0) & 31;        // X=5..7 は未接続の Y5_n..Y7_n に当たり、五行は点かない
+  const y_n = hc139(bit(q, 3), ainv) & 3;        // 無効符号では陰陽も点かない
+  return { lines_n: (y_n << 5) | x_n, freq_n: nor(bad, ainv) };  // 74HC02 ×1
 }
+export const displayLines = code => cellOut(code).lines_n;
 
 // 2+5 線の検査（L で能動の線を受ける）。戻り値 1 で正常
 export function linesOk(lines_n) {
@@ -63,8 +69,6 @@ export function linesOk(lines_n) {
   return 1 ^ hc688(p, q, 0);
 }
 
-// 74HC02 の 1 ゲート
-export const nor = (a, b) => 1 ^ (a | b);
 // 74HC173: クロックの立ち上がり 1 回ぶんの次の Q。出力制御 M・N は L 固定として省く
 export const hc173 = (q, d, g1_n, g2_n, clr) => (clr ? 0 : g1_n | g2_n ? q : d & 15);
 
@@ -78,12 +82,40 @@ export function wordSlice({ a, b, mir = 0, inv = 0, ce = 1, k = 0 }) {
     cin = r.cout;
     return r.code;
   });
-  const bad = b.reduce((r, c) => r | invalid(c), 0);  // 桁ごとの INVALID を 74HC32 でまとめる
-  return { digits, cout: cin, bad };
+  return { digits, cout: cin, bad: b.map(invalid) };  // bad は桁ごと。同じ桁の桁セルへ入る
 }
 
-// レジスタ A（桁ごとに 74HC173）のクロック 1 回。LOAD_n を G1_n、BAD を G2_n、CLR を CLR へ
-export const regStep = (q, w, load_n, clr = 0) => q.map((qi, i) => hc173(qi, w.digits[i], load_n, w.bad, clr));
+// 共通部（common カード）。s は 74HC175 の 3 個のフリップフロップ { sync1, run, fault }。
+// freq_n は停止の要求 4 本（L で要求。使わない入力は H）
+const RESET = { sync1: 0, run: 0, fault: 0 };
+export function commonOut(s, freq_n) {
+  const f = i => freq_n[i] ?? 1;
+  const okall = (f(0) & f(1)) & (f(2) & f(3)) & (1 ^ s.fault);  // 74HC08 ×4。FAULT は反転出力から
+  return { winh: 1 ^ okall, clr: 1 ^ s.run, fault: s.fault };   // WINH は 74HC14 ×1、CLR は RUN の反転出力
+}
+// クロックの立ち上がり 1 回。por_n が L の間は非同期に 0（74HC14 の 2 段を通ったリセット）
+export const commonStep = (s, freq_n, por_n = 1) =>
+  (por_n ? { sync1: 1, run: s.sync1, fault: commonOut(s, freq_n).winh } : RESET);
+
+// 一桁ユニットを n 桁ぶん並べたもの（digit・cell を桁の数だけ、common を 1 枚）。
+// state は { q: 桁ごとの符号（下位から）, s: 共通部 }。in の b は下位桁からのコンパクト符号の配列
+const unitNow = ({ q, s }, { b, mir = 0, inv = 0, ce = 1, k = 0, por_n = 1 }) => {
+  const s0 = por_n ? s : RESET;                  // リセットは非同期にかかる
+  const q0 = s0.run ? q : q.map(() => 0);        // CLR が H の間、74HC173 は非同期に 0
+  const w = wordSlice({ a: q0, b, mir, inv, ce, k });
+  const cells = q0.map((qi, i) => cellOut(qi, w.bad[i]));
+  return { s0, q0, w, cells, c: commonOut(s0, cells.map(c => c.freq_n)) };
+};
+export function unitOut(state, input) {
+  const { q0, w, cells, c } = unitNow(state, input);
+  return { q: q0, r: w.digits, cout: w.cout, lines_n: cells.map(c => c.lines_n), ...c };
+}
+export function unitStep(state, input) {
+  const { s0, q0, w, cells, c } = unitNow(state, input);
+  const s = commonStep(s0, cells.map(c => c.freq_n), input.por_n ?? 1);
+  // LOAD_n を G1_n、WINH を G2_n、CLR を CLR へ。立ち上がりのあとも CLR が H なら 0 のまま
+  return { q: q0.map((qi, i) => (s.run ? hc173(qi, w.digits[i], input.load_n ?? 0, c.winh, c.clr) : 0)), s };
+}
 
 // ---- 実験: 五行 1 線（docs/WIRE5.md）。演算の核には使わない ----
 // 線の電圧は 7 段。1〜5 段が木〜水、0 段（断線・GND 短絡）と 6 段（無効符号・VCC 短絡）は異常。

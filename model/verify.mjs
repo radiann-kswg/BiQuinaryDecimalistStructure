@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {addDigit, add5, lose5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, win5, xorDigit} from './decimal.mjs';
-import {digitSlice, displayLines, invalid, linesOk, regStep, wordSlice, WIRE5, wire5Level, wire5Rx, wire5Taps, wire5Tx} from './gates.mjs';
+import {verifyCards} from './verify_cards.mjs';
+import {digitSlice, displayLines, invalid, linesOk, unitOut, unitStep, wordSlice, WIRE5, wire5Level, wire5Rx, wire5Taps, wire5Tx} from './gates.mjs';
 
 const codes = Array.from({length:16}, (_, c) => c).filter(c => {
   try { return p(u(c)) === c; } catch { return false; }
@@ -188,7 +189,7 @@ for (let ctl = 0; ctl < 16; ctl++) {
   for (let a = 0; a < 100; a++) for (let b = 0; b < 100; b++) {
     const A = word(a), B = word(b), w = wordSlice({a: A, b: B, mir, inv, ce, k});
     const Ac = A.map(c => cmp(c, mir, inv));
-    assert.equal(w.bad, 0);
+    assert.deepEqual(w.bad, [0, 0]);
     if (ce) {                                                       // 算術: B + 補数器を通した A + K
       const s = b + val(Ac) + k;
       assert.deepEqual([val(w.digits), w.cout], [s % 100, Math.floor(s / 100)]);
@@ -206,15 +207,32 @@ for (const A of codes) for (let B = 0; B < 16; B++) for (let c = 0; c < 32; c++)
   else if (!invalid(r.code)) masked++;                              // 無効な B が有効に見える結果を作る場合がある
 }
 assert.ok(masked > 0);                                              // だから結果ではなく B の側で止める
-// レジスタ A: クリアで 0。有効な値からは、どんな B・制御でも次の値は有効。無効な B では書き換わらない
-assert.deepEqual(regStep([7, 15], {digits: [5, 6], bad: 0}, 0, 1), [0, 0]);
-for (let a = 0; a < 100; a += 7) for (let B0 = 0; B0 < 16; B0++) for (let B1 = 0; B1 < 16; B1++) for (let ctl = 0; ctl < 16; ctl++) {
-  const [mir, inv, ce, k] = [3, 2, 1, 0].map(i => (ctl >> i) & 1), A = word(a);
-  const w = wordSlice({a: A, b: [B0, B1], mir, inv, ce, k}), q = regStep(A, w, 0);
-  assert.equal(w.bad, invalid(B0) | invalid(B1));
-  assert.deepEqual(q, w.bad ? A : w.digits);
-  assert.ok(q.every(c => !invalid(c)));
-  assert.deepEqual(regStep(A, w, 1), A);                            // LOAD_n が H なら保持
+// 一桁ユニット（二桁ぶん）: リセット、書込み、無効符号での停止と FAULT の保持
+const RUN = {sync1: 1, run: 1, fault: 0};
+{ // リセットで全桁が 0、FAULT も解除。解除はクロック 2 回のあとで、全桁が同じ立ち上がりから書ける（R4）
+  let st = unitStep({q: [7, 15], s: {sync1: 1, run: 1, fault: 1}}, {b: [1, 1], por_n: 0});
+  assert.deepEqual(st, {q: [0, 0], s: {sync1: 0, run: 0, fault: 0}});
+  st = unitStep(st, {b: [1, 1]}); assert.deepEqual([st.q, st.s.run], [[0, 0], 0]);
+  st = unitStep(st, {b: [1, 1]}); assert.deepEqual([st.q, st.s.run], [[0, 0], 1]);
+  st = unitStep(st, {b: [1, 1]}); assert.deepEqual(st, {q: [1, 1], s: RUN});
+}
+let unitCases = 0;
+for (let a = 0; a < 100; a += 7) for (let B0 = 0; B0 < 16; B0++) for (let B1 = 0; B1 < 16; B1++) for (let ctl = 0; ctl < 32; ctl++) {
+  const [load_n, mir, inv, ce, k] = [4, 3, 2, 1, 0].map(i => (ctl >> i) & 1), A = word(a), b = [B0, B1];
+  const bad = invalid(B0) | invalid(B1), inp = {b, load_n, mir, inv, ce, k};
+  const o = unitOut({q: A, s: RUN}, inp), n = unitStep({q: A, s: RUN}, inp);
+  assert.deepEqual([o.winh, o.fault, o.clr], [bad, 0, 0]);
+  assert.deepEqual(n.q, bad || load_n ? A : o.r);                   // 無効な B か LOAD_n が H なら保持（R2・R5）
+  assert.ok(n.q.every(c => !invalid(c)));
+  assert.equal(n.s.fault, bad);                                     // 有効な A と B からは FAULT にならない（R6）
+  const f = unitStep({q: A, s: {...RUN, fault: 1}}, inp);           // FAULT の間は書けず、FAULT も続く（R5）
+  assert.deepEqual(f, {q: A, s: {...RUN, fault: 1}});
+  unitCases++;
+}
+for (let Q0 = 0; Q0 < 16; Q0++) for (let Q1 = 0; Q1 < 16; Q1++) {    // レジスタの中身が無効なら、有効な B でも止まる（D9）
+  const bad = invalid(Q0) | invalid(Q1), n = unitStep({q: [Q0, Q1], s: RUN}, {b: [1, 2], ce: 0});
+  assert.equal(n.s.fault, bad);
+  if (bad) assert.deepEqual(n.q, [Q0, Q1]);
 }
 // 実験: 五行 1 線（docs/WIRE5.md）。名目値では、送った五行だけが受信側で能動になる
 const w5r = Array(6).fill(WIRE5.r), w5taps = wire5Taps(WIRE5.ladder);
@@ -251,4 +269,4 @@ w5lv.forEach(([lo, hi], i) => {                                     // i+1 段�
 });
 w5margin = w5margin * W5.vcc - W5.vos;
 assert.ok(w5margin > 0.05, `five-level wire margin ${w5margin}`);    // 残りは GND の電位差と雑音のぶん
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, guarded register, ${raid} RAID-style recoveries, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV), ${quintNote}, ${radixNote}`);
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, ${unitCases} unit steps, ${verifyCards()}, ${raid} RAID-style recoveries, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV), ${quintNote}, ${radixNote}`);

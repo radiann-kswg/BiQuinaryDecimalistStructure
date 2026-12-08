@@ -1,0 +1,380 @@
+{
+ "card": "cell",
+ "title": "桁セル（一桁ぶんの保持と表示）",
+ "roles": [
+  "CELL"
+ ],
+ "status": "draft",
+ "notes": [
+  "結線の正本は docs/ELECTRICAL.md の 4 章。式を変えるときは model/gates.mjs の cellOut も同じ結線に直す。",
+  "同じカードを桁の数だけ並べる。D には digit カードの R、Q は digit カードの A へ戻す。BAD には同じ桁の digit カードの BAD を入れる。",
+  "CLK・LOAD_n・WINH・CLR は全桁に共通。WINH と CLR は common カードから受ける。FREQ_n は桁ごとに common カードの FREQ0_n〜FREQ3_n へ渡す。",
+  "74HC173 の出力制御 M_n・N_n は GND に固定する（出力は常に有効）。",
+  "LED は線ごとに VCC 側へ抵抗と直列に置き、復号器の出力で引き込む。抵抗値は VF の低い色（赤・黄・緑）で 1 kΩ、高い色（白・青）で 680 Ω（docs/ELECTRICAL.md 4 章）。card.json の値は 1 kΩ で、色を決めたら置き換える。",
+  "使わないゲートと復号器の入力は VCC か GND へつなぐ（74HC の入力は開放にしない）。",
+  "カードコネクタは暫定（2.54 mm ピッチの 2 × 13 ピンヘッダを想定）。基板の形を決めるときに確定する。",
+  "model/verify.mjs が、この card.json の結線を IC の動作モデルでつないで評価し、ゲート単位のモデルと全状態・全入力で照合する。"
+ ],
+ "connector": {
+  "ref": "J1",
+  "note": "暫定 2 × 13（26 極）。VCC 2・GND 2",
+  "signals": [
+   "VCC",
+   "GND",
+   "D_Y",
+   "D_X2",
+   "D_X1",
+   "D_X0",
+   "Q_Y",
+   "Q_X2",
+   "Q_X1",
+   "Q_X0",
+   "CLK",
+   "LOAD_n",
+   "WINH",
+   "CLR",
+   "BAD",
+   "FREQ_n",
+   "LY_MOON_n",
+   "LY_SUN_n",
+   "LX_WOOD_n",
+   "LX_FIRE_n",
+   "LX_EARTH_n",
+   "LX_METAL_n",
+   "LX_WATER_n",
+   "GND",
+   "VCC"
+  ]
+ },
+ "nets": {
+  "D_Y": "書き込む値の陰陽（digit カードの R_Y）。入力",
+  "D_X0..2": "書き込む値の五行（digit カードの R_X）。入力",
+  "Q_Y": "レジスタの陰陽（digit カードの A_Y へ）。出力",
+  "Q_X0..2": "レジスタの五行（digit カードの A_X へ）。出力",
+  "CLK": "共通クロック。立ち上がりで書き込む。入力",
+  "LOAD_n": "L で書込みを指示する（74HC173 の G1_n）。入力",
+  "WINH": "H で書込みを止める（74HC173 の G2_n）。common カードから。入力",
+  "CLR": "H でレジスタを 0（月・木）にする。common カードから。入力",
+  "BAD": "同じ桁の B が無効符号のとき H（digit カードから）。入力",
+  "FREQ_n": "L で書込みの停止を求める（B か、レジスタの中身が無効）。出力",
+  "NX2": "Q_X2 の反転",
+  "N10": "nor(Q_X1, Q_X0)",
+  "AINV": "レジスタの中身が無効符号（X が 5 以上）のとき H。陰陽の復号も止める",
+  "LY_MOON_n": "月の線。L で能動（LED が点く）。出力",
+  "LY_SUN_n": "日の線。L で能動（LED が点く）。出力",
+  "LX_WOOD_n": "木の線。L で能動（LED が点く）。出力",
+  "LX_FIRE_n": "火の線。L で能動（LED が点く）。出力",
+  "LX_EARTH_n": "土の線。L で能動（LED が点く）。出力",
+  "LX_METAL_n": "金の線。L で能動（LED が点く）。出力",
+  "LX_WATER_n": "水の線。L で能動（LED が点く）。出力",
+  "LA_MOON": "月の LED のアノード（抵抗の先）",
+  "LA_SUN": "日の LED のアノード（抵抗の先）",
+  "LA_WOOD": "木の LED のアノード（抵抗の先）",
+  "LA_FIRE": "火の LED のアノード（抵抗の先）",
+  "LA_EARTH": "土の LED のアノード（抵抗の先）",
+  "LA_METAL": "金の LED のアノード（抵抗の先）",
+  "LA_WATER": "水の LED のアノード（抵抗の先）"
+ },
+ "components": [
+  {
+   "ref": "U1",
+   "part": "74x173",
+   "device": "TC74HC173AP（東芝の資料で照合。所持品は SOP の TC74HC173AF。実型番は未決）",
+   "role": "一桁の保持（1Q〜4Q = X0・X1・X2・Y）",
+   "pins": {
+    "1": "GND",
+    "2": "GND",
+    "3": "Q_X0",
+    "4": "Q_X1",
+    "5": "Q_X2",
+    "6": "Q_Y",
+    "7": "CLK",
+    "8": "GND",
+    "9": "LOAD_n",
+    "10": "WINH",
+    "11": "D_Y",
+    "12": "D_X2",
+    "13": "D_X1",
+    "14": "D_X0",
+    "15": "CLR",
+    "16": "VCC"
+   }
+  },
+  {
+   "ref": "U2",
+   "part": "74x138",
+   "device": "SN74HC138N",
+   "role": "五行の復号（Y0_n〜Y4_n = 木〜水）",
+   "pins": {
+    "1": "Q_X0",
+    "2": "Q_X1",
+    "3": "Q_X2",
+    "4": "GND",
+    "5": "GND",
+    "6": "VCC",
+    "7": "NC",
+    "8": "GND",
+    "9": "NC",
+    "10": "NC",
+    "11": "LX_WATER_n",
+    "12": "LX_METAL_n",
+    "13": "LX_EARTH_n",
+    "14": "LX_FIRE_n",
+    "15": "LX_WOOD_n",
+    "16": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc138.pdf",
+   "nc": {
+    "7": "X が 7 は無効符号。線を出さない",
+    "9": "X が 6 は無効符号。線を出さない",
+    "10": "X が 5 は無効符号。線を出さない"
+   }
+  },
+  {
+   "ref": "U3",
+   "part": "74x139",
+   "device": "SN74HC139N",
+   "role": "陰陽の復号（片側だけ使う。AINV で止める）",
+   "pins": {
+    "1": "AINV",
+    "2": "Q_Y",
+    "3": "GND",
+    "4": "LY_MOON_n",
+    "5": "LY_SUN_n",
+    "6": "NC",
+    "7": "NC",
+    "8": "GND",
+    "9": "NC",
+    "10": "NC",
+    "11": "NC",
+    "12": "NC",
+    "13": "GND",
+    "14": "GND",
+    "15": "VCC",
+    "16": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc139.pdf",
+   "nc": {
+    "6": "選択 B を L に固定しているので出ない",
+    "7": "選択 B を L に固定しているので出ない",
+    "9": "使わない側の出力",
+    "10": "使わない側の出力",
+    "11": "使わない側の出力",
+    "12": "使わない側の出力"
+   }
+  },
+  {
+   "ref": "U4",
+   "part": "74x02",
+   "device": "SN74HC02N",
+   "role": "レジスタの無効符号の検出（NX2・N10・AINV）と停止の要求（FREQ_n）",
+   "pins": {
+    "1": "NX2",
+    "2": "Q_X2",
+    "3": "Q_X2",
+    "4": "N10",
+    "5": "Q_X1",
+    "6": "Q_X0",
+    "7": "GND",
+    "8": "NX2",
+    "9": "N10",
+    "10": "AINV",
+    "11": "BAD",
+    "12": "AINV",
+    "13": "FREQ_n",
+    "14": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc02.pdf"
+  },
+  {
+   "ref": "R1",
+   "kind": "R",
+   "value": "1k",
+   "role": "月の LED の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "LA_MOON"
+   }
+  },
+  {
+   "ref": "R2",
+   "kind": "R",
+   "value": "1k",
+   "role": "日の LED の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "LA_SUN"
+   }
+  },
+  {
+   "ref": "R3",
+   "kind": "R",
+   "value": "1k",
+   "role": "木の LED の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "LA_WOOD"
+   }
+  },
+  {
+   "ref": "R4",
+   "kind": "R",
+   "value": "1k",
+   "role": "火の LED の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "LA_FIRE"
+   }
+  },
+  {
+   "ref": "R5",
+   "kind": "R",
+   "value": "1k",
+   "role": "土の LED の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "LA_EARTH"
+   }
+  },
+  {
+   "ref": "R6",
+   "kind": "R",
+   "value": "1k",
+   "role": "金の LED の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "LA_METAL"
+   }
+  },
+  {
+   "ref": "R7",
+   "kind": "R",
+   "value": "1k",
+   "role": "水の LED の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "LA_WATER"
+   }
+  },
+  {
+   "ref": "D1",
+   "kind": "LED",
+   "value": "月",
+   "role": "月の表示",
+   "pins": {
+    "1": "LA_MOON",
+    "2": "LY_MOON_n"
+   }
+  },
+  {
+   "ref": "D2",
+   "kind": "LED",
+   "value": "日",
+   "role": "日の表示",
+   "pins": {
+    "1": "LA_SUN",
+    "2": "LY_SUN_n"
+   }
+  },
+  {
+   "ref": "D3",
+   "kind": "LED",
+   "value": "木",
+   "role": "木の表示",
+   "pins": {
+    "1": "LA_WOOD",
+    "2": "LX_WOOD_n"
+   }
+  },
+  {
+   "ref": "D4",
+   "kind": "LED",
+   "value": "火",
+   "role": "火の表示",
+   "pins": {
+    "1": "LA_FIRE",
+    "2": "LX_FIRE_n"
+   }
+  },
+  {
+   "ref": "D5",
+   "kind": "LED",
+   "value": "土",
+   "role": "土の表示",
+   "pins": {
+    "1": "LA_EARTH",
+    "2": "LX_EARTH_n"
+   }
+  },
+  {
+   "ref": "D6",
+   "kind": "LED",
+   "value": "金",
+   "role": "金の表示",
+   "pins": {
+    "1": "LA_METAL",
+    "2": "LX_METAL_n"
+   }
+  },
+  {
+   "ref": "D7",
+   "kind": "LED",
+   "value": "水",
+   "role": "水の表示",
+   "pins": {
+    "1": "LA_WATER",
+    "2": "LX_WATER_n"
+   }
+  },
+  {
+   "ref": "C1",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U1 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U2 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C3",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U3 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C4",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U4 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C5",
+   "kind": "CP",
+   "value": "47u/16V",
+   "role": "カードの電源の平滑（接続口の近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  }
+ ]
+}
