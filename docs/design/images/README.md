@@ -15,8 +15,12 @@
 | `code_table.png` | Main | 2×5 符号の表（十進 0〜9 と五行・陰陽、コンパクト符号、方角に合わせた LED の並び） | `docs/ARCHITECTURE.md`「表現」、`docs/ELECTRICAL.md` 4 章の LED |
 | `arith_blocks.png` | ArithBlocks | 一桁の演算の流れ（検査、五値加算、二値加算、結果） | `docs/ARCHITECTURE.md`「電気電子アーキテクチャ」 |
 | `digit_slice.png` | DigitSlice | 十進桁スライス（五行の段と陰陽の段、補正と繰り上がりの門） | `docs/ELECTRICAL.md` 3 章 |
+| `signed_relation.png` | BiqSignedRelation | 平衡 5 進の桁 s = X−2、零の置き場所、木を A とした符号つきの関係と表 | `docs/ARCHITECTURE.md`「平衡 5 進の 1 桁として読む」 |
+| `raid_parity.png` | BiqRaid | 桁の XOR で P を作り、関係で失われた 1 列を戻す（8・7・3 の例）。balanced-radix との違い、Q を扱わない理由 | `docs/ARCHITECTURE.md`「RAID 風の保守」 |
 
-書き出し: 2026-12-06。演算仕様 v0.2、電気設計 v0.2 に対応。
+書き出し: 2026-12-06（`signed_relation.png`・`raid_parity.png` は 2026-12-08）。演算仕様 v0.3、電気設計 v0.2 に対応。
+
+`Biq*` の 2 枚は作図スクリプトで作った。値は `model/` の関数を実行して埋め、図の文は `assert` で確かめている。スクリプトはキャンバスの `project/work/biquinary/`（`biq.mjs`・`lib.mjs`・`build.mjs`）に置いてあり、そのフォルダで `node build.mjs biq` を実行すると、PNG とキャンバス用の `.dc.html` を書き出す（リポジトリの場所は環境変数 `BIQ`）。
 
 ## 図の約束
 
