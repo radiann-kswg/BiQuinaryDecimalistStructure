@@ -11,6 +11,7 @@
                                        回路図が使うシンボルのライブラリと、その登録（ERC がライブラリを引けるようにする）
     hw/cards/<card>/svg/<card>.svg     --svg 指定時（kicad-cli が必要）
     hw/cards/<card>/erc.json           --erc 指定時。kicad-cli の ERC の報告そのまま（除外する項目は無い）
+                                       あわせて回路図のネットリストを書き出し、card.json のピン結線と突き合わせる
 
 ピン情報は pinspec（一次資料を目視照合した JSON）からだけ取る。pinspec が無い型番を含む
 カードは生成しない。置き場所は hw/pinspec/。
@@ -27,7 +28,9 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import uuid
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -410,6 +413,24 @@ def run_erc(cli: str, sch: Path) -> int:
     return len(items)
 
 
+def check_netlist(cli: str, sch: Path, data: dict) -> int:
+    """回路図から書き出したネットリストの（部品, ピン）→ネットが card.json と一致するか。戻り値は食い違いの件数。"""
+    with tempfile.TemporaryDirectory() as tmp:
+        xml = Path(tmp) / "net.xml"
+        subprocess.run([cli, "sch", "export", "netlist", "--format", "kicadxml", "--output", str(xml), str(sch)],
+                       check=True, stdout=subprocess.DEVNULL)
+        root = ET.parse(xml).getroot()
+    got = {(n.get("ref"), n.get("pin")): net.get("name").lstrip("/")
+           for net in root.iter("net") if not net.get("name").startswith("unconnected-") for n in net.iter("node")}
+    want = {(c["ref"], str(k)): v for c in data["components"] for k, v in c["pins"].items() if v != "NC"}
+    if conn := data.get("connector"):  # コネクタのピン番号は signals の並び順（1 から）
+        want.update({(conn["ref"], str(i)): v for i, v in enumerate(conn["signals"], 1) if v != "NC"})
+    bad = sorted(k for k in want.keys() | got.keys() if want.get(k) != got.get(k))
+    for ref, pin in bad:
+        print(f"    ネットリスト {ref}.{pin}: card.json {want.get((ref, pin))} / 回路図 {got.get((ref, pin))}")
+    return len(bad)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cards", nargs="*")
@@ -441,8 +462,9 @@ def main() -> int:
             export_svg(cli, sch)
         if args.erc:
             n = run_erc(cli, sch)
-            print(f"    ERC 違反 {n} 件")
-            failed += 1 if n else 0
+            m = check_netlist(cli, sch, data)
+            print(f"    ERC 違反 {n} 件、ネットリストと card.json の食い違い {m} 件")
+            failed += 1 if n or m else 0
     return 1 if failed else 0
 
 
