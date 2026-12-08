@@ -70,7 +70,11 @@ export function loadUnit(instances) {
     }
   }
   // 出力が従う入力の順に並べ替える（1 巡で値が落ち着くようにする。帰還があれば settle が検出する）
-  const maker = new Map(ics.flatMap(ic => ic.outs.map(p => [p.net, ic]))), order = [], seen = new Set();
+  const maker = new Map(), order = [], seen = new Set();
+  for (const ic of ics) for (const p of ic.outs) {  // 1 本のネットを駆動する出力は 1 つだけ（例外の設計は無い）
+    if (maker.has(p.net)) throw new Error(`${p.net}: ${maker.get(p.net).id} と ${ic.id} が同時に駆動する`);
+    maker.set(p.net, ic);
+  }
   const visit = ic => {
     if (seen.has(ic)) return;
     seen.add(ic);
