@@ -68,6 +68,9 @@ if (existsSync(quintUrl)) {
     for (let b = 0; b < 5; b++) {
       assert.deepEqual([q.add(a, b), q.relation(a, b), q.multiply(a, b), q.min(a, b), q.max(a, b), q.prevail(a, b), q.succumb(a, b)],
         [add5(a, b), rel5(a, b), mul5(a, b), Math.min(a, b), Math.max(a, b), win5(a, b), lose5(a, b)]);
+      // not・and・or は鏡映・小・大の別名、xor は Kleene 流の max(min(a, ¬b), min(¬a, b))（桁の XOR とは別物）
+      assert.deepEqual([q.not(a), q.and(a, b), q.or(a, b), q.xor(a, b)],
+        [mir5(a), Math.min(a, b), Math.max(a, b), Math.max(Math.min(a, mir5(b)), Math.min(mir5(a), b))]);
     }
   }
   quintNote = 'quint-logic agrees on 200 cases';
@@ -86,21 +89,23 @@ const radixUrl = new URL('../radix/js/balanced-radix.js', import.meta.url);
 let radixNote = 'balanced-radix not checked out (skipped)';
 if (existsSync(radixUrl)) {
   const R = await import(radixUrl);
-  const one = x => R.fromUnsigned(5, [x]), s = w => w.digits[0], x = w => R.toUnsigned(w)[0];
+  const one = x => R.fromUnsigned(5, [x]), sOf = w => w.digits[0], xOf = w => R.toUnsigned(w)[0];
   let n = 0;
   for (let a = 0; a < 5; a++) {
-    assert.equal(s(one(a)), a - 2);                                // 土が 0
-    assert.equal(x(R.negate(one(a))), mir5(a));                    // 鏡映 = 符号反転
-    assert.equal(x(R.add(one(a), one(3)).word), add5(a, 1));       // 相生 = 1（s で）を足して桁上げを捨てる
+    assert.equal(sOf(one(a)), a - 2);                                // 土が 0
+    assert.equal(xOf(R.negate(one(a))), mir5(a));                    // 鏡映 = 符号反転
+    assert.equal(xOf(R.add(one(a), one(3)).word), add5(a, 1));       // 相生 = 1（s で）を足して桁上げを捨てる
     for (let b = 0; b < 5; b++, n++) {
-      assert.deepEqual([x(R.and(one(a), one(b))), x(R.or(one(a), one(b)))], [Math.min(a, b), Math.max(a, b)]);
-      assert.equal(x(R.add(one(a), one(b)).word), (a + b + 3) % 5); // 平衡の和は土が単位元
-      assert.equal(s(R.subtract(one(b), one(a)).word), srel5(a, b)); // 差 sB−sA が符号つきの関係
+      assert.deepEqual([xOf(R.and(one(a), one(b))), xOf(R.or(one(a), one(b)))], [Math.min(a, b), Math.max(a, b)]);
+      assert.equal(xOf(R.add(one(a), one(b)).word), (a + b + 3) % 5); // 平衡の和は土が単位元
+      assert.equal(sOf(R.subtract(one(b), one(a)).word), srel5(a, b)); // 差 sB−sA が符号つきの関係
     }
   }
   for (const cols of [[0, 3], [4, 1, 2], [2, 2, 4, 0], [3, 1, 4, 1, 0]]) {   // P の五行は ΣX − 2(n−1)
     const sum = cols.reduce((t, c) => t + c, 0);
-    assert.equal(x(R.parity(cols.map(one))), ((sum - 2 * (cols.length - 1)) % 5 + 5) % 5);
+    const p = R.parity(cols.map(one));
+    assert.equal(xOf(p), ((sum - 2 * (cols.length - 1)) % 5 + 5) % 5);
+    cols.forEach((c, k) => assert.equal(xOf(R.recover(cols.map((d, i) => (i === k ? null : one(d))), p, null)[k]), c)); // 1 列の復元
     n++;
   }
   radixNote = `balanced-radix agrees on ${n} cases`;

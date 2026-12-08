@@ -114,12 +114,12 @@ Yout = s2 mod 2; cout = floor(s2/2)  # 次の十進桁へ渡すのは cout
 
 ### RAID 風の保守
 
-balanced-radix の RAID 4/5 風の P は、列の桁ごとの和を基数で割った余り。十進桁の列では、同じことを桁の XOR で行える。
+balanced-radix の RAID 4/5 風の P は、列の桁ごとの和を基数で割った余り。十進桁の列では、同じことを桁の XOR で行える。この節の P は RAID のパリティ列で、陰陽の奇偶 `P = Y xor X0` とは別のもの。
 
 - **P**: n 個の十進桁（列）すべての桁の XOR。陰陽は XOR、五行は和。多桁の語は桁ごとに独立に作る。
 - **復元**: 失われた 1 列は、残りの列の桁の XOR を S として、S と P の関係 `(S_Y xor P_Y, P_X−S_X)` で戻る。桁スライスでは、P を桁の XOR（MIR=L・INV=L・CE=L・K=L）で、復元を関係（MIR=H・K=H・CE=L、A=S、B=P）で作れる。足す回路は無い。
-- balanced-radix の `parity` との違いは五行の零の置き場所だけ。balanced-radix の P を X に直すと `ΣX − 2(n−1)`（mod 5）で、1 列の復元の結果は同じ。陰陽は二値なので balanced-radix（基数 3〜7）の外にあり、ここでは XOR で持つ。
-- **Q**（RAID 6 風、2 列の復元）は列ごとに係数を掛ける積が要る。桁スライスに積は無いので、回路で扱うのは P（1 列の復元）まで。五行だけなら、ソフトウェアで balanced-radix の `parityQ`・`recover`、quint-logic の `multiply` を使える。陰陽は二値で 0 以外の係数が 1 つしか無いため同じ形の Q を作れず、十進桁全体の 2 列の復元はこの設計では扱わない。
+- balanced-radix の `parity` との違いは五行の零の置き場所だけ。balanced-radix の P を X に直すと `ΣX − 2(n−1)`（mod 5）で、1 列の復元の結果は同じ（`model/verify.mjs` で `parity` と `recover` を照合）。陰陽は二値なので balanced-radix（基数 3〜7）の外にあり、ここでは XOR で持つ。
+- **Q**（RAID 6 風、2 列の復元）は列ごとに係数を掛ける積が要る。桁スライスに積は無いので、回路で扱うのは P（1 列の復元）まで。五行だけなら、ソフトウェアで balanced-radix の `parityQ`・`recover`（基数 5 では 4 列まで）、quint-logic の `multiply` を使える。この設計は陰陽を 1 ビットずつ GF(2) で持つので、0 以外の係数が 1 つしか無く Q が P と同じになる。そのため十進桁全体の 2 列の復元は扱わない（複数桁の陰陽を束ねて GF(2^m) で扱う道は、ここでは検討していない）。
 
 ![桁の XOR で P を作り、残りの XOR と P の関係で失われた 1 列を戻す](design/images/raid_parity.png)
 
