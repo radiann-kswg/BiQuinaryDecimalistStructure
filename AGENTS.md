@@ -29,10 +29,10 @@
 
 ## サブモジュール
 
-- `quint/` は [quint-logic](https://github.com/radiann-kswg/quint-logic)（五行 X の演算を JavaScript・Unity C#・.NET C# で使うパッケージ）。中は直接編集せず、quint-logic のリポジトリで直してから参照先を進める。
-- 演算の定義の正本は `docs/ARCHITECTURE.md` のままで、quint-logic がそれに従う。定義を変えるときは `docs/ARCHITECTURE.md` と `model/decimal.mjs` を先に直し、quint-logic を合わせてから参照先を進める。
-- `model/decimal.mjs` と `model/gates.mjs` は `quint/` を読み込まない。このリポジトリを `structure/` として参照する側が、入れ子のサブモジュールを取得しなくても動くようにするため。`node model/verify.mjs` は `quint/` があるときだけ両者の一致を確かめ、無ければその照合を省いたことを結果に書く。
-- 取得は `git submodule update --init quint`。
+- `quint/` は [quint-logic](https://github.com/radiann-kswg/quint-logic)（五行 X の演算を JavaScript・Unity C#・.NET C# で使うパッケージ）。`radix/` は [balanced-radix](https://github.com/radiann-kswg/balanced-radix)（平衡 n 進の固定幅の算術と RAID 風のデータ保守）。どちらも中は直接編集せず、元のリポジトリで直してから参照先を進める。
+- 演算の定義の正本は `docs/ARCHITECTURE.md` のままで、quint-logic がそれに従う。定義を変えるときは `docs/ARCHITECTURE.md` と `model/decimal.mjs` を先に直し、quint-logic を合わせてから参照先を進める。balanced-radix は定義を共有しない。対応（平衡 5 進と RAID 風の保守）は `docs/ARCHITECTURE.md`「兄弟パッケージとの接点」に書き、照合だけする。
+- `model/decimal.mjs` と `model/gates.mjs` はサブモジュールを読み込まない。このリポジトリを `structure/` として参照する側が、入れ子のサブモジュールを取得しなくても動くようにするため。`node model/verify.mjs` は `quint/`・`radix/` があるときだけ照合し、無ければその照合を省いたことを結果に書く。
+- 取得は `git submodule update --init quint radix`。balanced-radix の中の入れ子のサブモジュール（`trit/`・`quadit/`・`quint/`）は要らない（`--recursive` を付けない）。
 
 ## 設計資料（PDF 変換付きのマークダウン）
 

@@ -52,6 +52,7 @@ node model/verify.mjs
 - 五行を1本の線の電圧で送る、演算部の外の伝送実験 — [五行1線の実験カード](docs/WIRE5.md)
 - モデルの実装 — [参考モデル](model/decimal.mjs)／[IC単位の構造モデル](model/gates.mjs)／[検証スクリプト](model/verify.mjs)
 - 五行の演算をプログラムから使う — [quint-logic](https://github.com/radiann-kswg/quint-logic)（JavaScript・Unity C#・.NET C#。`quint/` サブモジュール）
+- 平衡5進の算術とRAID風の保守との対応 — [balanced-radix](https://github.com/radiann-kswg/balanced-radix)（`radix/` サブモジュール）
 
 CPUの具体化は、本リポジトリを `structure/` サブモジュールとして参照する別リポジトリで進めています。一桁分の演算回路はKiCad回路図まで作成済みで、基板と実機は未作成です。[7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor)
 
