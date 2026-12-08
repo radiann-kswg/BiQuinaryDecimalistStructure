@@ -404,7 +404,7 @@
     (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
     (uuid "e40beab2-7a60-5a27-afec-7a33785ca8a1")
     (property "Reference" "C1" (at 165.1 148.59 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "1u" (at 165.1 156.21 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "10u" (at 165.1 156.21 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "" (at 165.1 152.4 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 165.1 152.4 0) (effects (font (size 1.27 1.27)) hide))
     (pin "1" (uuid "fd57ffc0-5543-5690-98ee-19305a3cb046"))
