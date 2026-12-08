@@ -65,7 +65,7 @@ export function loadUnit(instances) {
       const pins = Object.entries(json(`hw/pinspec/${c.part}.json`).pins).map(([num, p]) => ({ ...p, net: c.pins[num] === 'NC' ? null : g(c.pins[num]) }));
       const ck = pins.find(p => p.attr?.includes('clock'));
       if (ck && ck.net !== 'CLK') throw new Error(`${name}${c.ref}: クロック入力が共通クロック CLK でない（${ck.net}）`);
-      ics.push({ id: `${name}.${c.ref}`, model, ins: pins.filter(p => p.dir === 'input'),
+      ics.push({ id: `${name}.${c.ref}`, part: c.part, model, ins: pins.filter(p => p.dir === 'input'),
         outs: pins.filter(p => (p.dir === 'output' || p.dir === 'tri_state') && p.net !== null) });
     }
   }
@@ -107,6 +107,23 @@ export function loadUnit(instances) {
     settle(inputs, state);  // 立ち上がりのあとも非同期クリアが効いている IC を 0 にする
     return net;
   }
-  return { settle, tick, seq: seq.map(ic => ic.id) };
+  return { settle, tick, ics };
 }
 export const loadCard = card => loadUnit([{ card }]);
+
+// n 桁の一桁ユニット（digit・cell を桁の数だけ、common を 1 枚）のつなぎ方。
+// 桁 i のネットは Qi_Y（レジスタ）、Ri_Y（結果）、Bi_Y（外から入る B）、Ci（桁上げ）、Li_LX_WOOD_n（2+5 線）など
+const BITS = ['Y', 'X2', 'X1', 'X0'];
+const LINES = ['LY_MOON_n', 'LY_SUN_n', 'LX_WOOD_n', 'LX_FIRE_n', 'LX_EARTH_n', 'LX_METAL_n', 'LX_WATER_n'];
+export const unitCards = digits => [
+  ...Array.from({ length: digits }, (_, i) => [
+    { card: 'digit', name: `d${i}`, nets: {
+      ...Object.fromEntries(BITS.flatMap(b => [[`A_${b}`, `Q${i}_${b}`], [`R_${b}`, `R${i}_${b}`], [`B_${b}`, `B${i}_${b}`]])),
+      CIN: i ? `C${i}` : 'K', COUT: `C${i + 1}`, BAD: `BAD${i}`, K: 'K', MIR: 'MIR', INV: 'INV', CE: 'CE' } },
+    { card: 'cell', name: `c${i}`, nets: {
+      ...Object.fromEntries(BITS.flatMap(b => [[`Q_${b}`, `Q${i}_${b}`], [`D_${b}`, `R${i}_${b}`]])),
+      ...Object.fromEntries(LINES.map(l => [l, `L${i}_${l}`])),
+      BAD: `BAD${i}`, FREQ_n: `FREQ${i}_n`, LOAD_n: 'LOAD_n', WINH: 'WINH', CLR: 'CLR' } },
+  ]).flat(),
+  { card: 'common', name: 'm', nets: Object.fromEntries(['FREQ0_n', 'FREQ1_n', 'FREQ2_n', 'FREQ3_n', 'WINH', 'CLR', 'FAULT', 'RCIN'].map(x => [x, x])) },
+];

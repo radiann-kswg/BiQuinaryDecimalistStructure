@@ -1,7 +1,7 @@
 // カード単位の照合。hw/cards/<card>/card.json の結線を IC の動作モデルでつないで評価し（card.mjs）、
 // ゲート単位のモデル（gates.mjs）と全状態・全入力で比べる。
 import assert from 'node:assert/strict';
-import { loadCard, loadUnit } from './card.mjs';
+import { loadCard, loadUnit, unitCards } from './card.mjs';
 import { cellOut, commonOut, commonStep, digitSlice, hc173, linesOk, unitOut, unitStep } from './gates.mjs';
 
 const bit = (v, i) => (v >> i) & 1;
@@ -58,18 +58,7 @@ export function verifyCards() {
     }
   }
   // 一桁ユニット: digit・cell を桁の数だけ、common を 1 枚つなぐ
-  const unit = digits => loadUnit([
-    ...Array.from({ length: digits }, (_, i) => [
-      { card: 'digit', name: `d${i}`, nets: {
-        ...Object.fromEntries(['Y', 'X2', 'X1', 'X0'].flatMap(b => [[`A_${b}`, `Q${i}_${b}`], [`R_${b}`, `R${i}_${b}`], [`B_${b}`, `B${i}_${b}`]])),
-        CIN: i ? `C${i}` : 'K', COUT: `C${i + 1}`, BAD: `BAD${i}`, K: 'K', MIR: 'MIR', INV: 'INV', CE: 'CE' } },
-      { card: 'cell', name: `c${i}`, nets: {
-        ...Object.fromEntries(['Y', 'X2', 'X1', 'X0'].flatMap(b => [[`Q_${b}`, `Q${i}_${b}`], [`D_${b}`, `R${i}_${b}`]])),
-        ...Object.fromEntries(LINES.map(l => [l, `L${i}_${l}`])),
-        BAD: `BAD${i}`, FREQ_n: `FREQ${i}_n`, LOAD_n: 'LOAD_n', WINH: 'WINH', CLR: 'CLR' } },
-    ]).flat(),
-    { card: 'common', name: 'm', nets: Object.fromEntries(['FREQ0_n', 'FREQ1_n', 'FREQ2_n', 'FREQ3_n', 'WINH', 'CLR', 'FAULT', 'RCIN'].map(x => [x, x])) },
-  ]);
+  const unit = digits => loadUnit(unitCards(digits));
   const runUnit = (digits, states, inputs) => {
     const { tick } = unit(digits), idx = [...Array(digits).keys()];
     const spare = Object.fromEntries([0, 1, 2, 3].filter(i => i >= digits).map(i => [`FREQ${i}_n`, 1]));  // 使わない入力は VCC へ
