@@ -45,6 +45,8 @@
 node model/verify.mjs
 ```
 
+Unity・.NET・JavaScript からモデルを呼び出す方法は [仮想回路プラグイン](unity/Documentation~/usage.md) を参照してください。
+
 ## 設計資料
 
 - 符号と演算の定義 — [演算・電気電子アーキテクチャ仕様](docs/ARCHITECTURE.md)
