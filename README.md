@@ -37,25 +37,64 @@
 
 ![図4　4ビットでの保持と、2+5線での表示・検査](docs/design/images/lines_2plus5.png)
 
+## 一桁ユニットをカードで組む
+
+一桁ぶんの回路は、演算の `digit`、保持と表示の `cell`、全桁で1枚の `common` の3種類のカードに分けています。2+5線を基板の間で渡す箇所には、任意の `check` を置けます。
+
+| カード | 役割 | 主なIC |
+| --- | --- | --- |
+| [`digit`](hw/cards/digit/WIRING.md) | 十進桁スライス一桁ぶんの演算 | 74HC283 ×2、74HC86 ×2、74HC08 ×2、74HC32 ×2、74HC02 ×1 |
+| [`cell`](hw/cards/cell/WIRING.md) | 一桁の保持と2+5線のLED表示、レジスタの無効符号の検出 | 74HC173、74HC138、74HC139、74HC02 |
+| [`common`](hw/cards/common/WIRING.md) | リセット、停止の要求のまとめ、`FAULT` の保持と表示 | 74HC14、74HC175、74HC08 |
+| [`check`](hw/cards/check/WIRING.md) | 2+5線の検査（設置は任意） | 74HC148、74HC138、74HC688、74HC86 |
+
+どれかの桁で無効な符号を見つけると、`common` が全桁の書込みを止め、`FAULT` をリセットまで保持します。
+
+![図5　一桁ユニットのカード。digitとcellを桁の数だけ並べ、commonがリセットと停止をまとめる](docs/design/images/unit_cards.png)
+
+4枚とも状態は draft です。KiCad回路図はERCの違反が0件で、`card.json` の結線どおりにICのモデルをつないだ照合も通っています。基板と実機は作っていません。決めたことと完了の条件は [一桁ユニットの電気設計 要件定義](docs/REQUIREMENTS.md) にあります。[電気設計](docs/ELECTRICAL.md) はv0.2のままで、カードの設計の書き入れはこれからです。
+
 ## モデルを動かす
 
-リポジトリのルートで実行します。Node.jsの標準機能だけで、加算、桁の論理演算、信号の検査などを照合できます。
+リポジトリのルートで実行します。Node.jsの標準機能だけで、加算、桁の論理演算、信号の検査、カードの結線、二桁ユニットの波形を確かめられます。
 
 ```sh
-node model/verify.mjs
+node model/verify.mjs                  # 符号、演算、ゲート単位のモデル、カードの結線の照合
+node model/wave.mjs                    # 二桁ユニットのデジタル波形（遅延はデータシートの最大値）
+node scripts/gen_packages.mjs --check  # パッケージ用の結線データが card.json と合っているか
 ```
 
-Unity・.NET・JavaScript からモデルを呼び出す方法は [仮想回路プラグイン](unity/Documentation~/usage.md) を参照してください。
+カードの結線は `hw/cards/<card>/card.json` にだけ書き、回路図、照合に使うモデル、配布するパッケージのどれもが同じ定義を読みます。
+
+![図6　1つの結線定義から、回路図・検証・仮想回路を作る流れ](docs/design/images/card_flow.png)
+
+## Unity・.NET・JavaScriptから使う
+
+同じモデルを仮想回路のパッケージとして呼び出せます。2×5符号の演算、桁スライス、カードの結線、静的タイミング、二桁ユニットの波形、五行1線の電圧比モデルを収録しています。
+
+```js
+import { packDigit, unpackDigit, addDigit } from '@radiann-kswg/bi-quinary-decimalist-structure';
+
+const sum = addDigit(packDigit(8), packDigit(7));
+unpackDigit(sum.code); // 5
+sum.carry;             // 1
+```
+
+Unity（`unity/package.json`）、.NET（`dotnet/RadianN.BiQuinary.csproj`）、Node.jsとブラウザー（`model/index.mjs`）への導入方法と、各環境の呼び出し方は [仮想回路プラグイン](unity/Documentation~/usage.md) を参照してください。扱うのは論理と、データシートの最大遅延を入れたデジタル波形です。実機の電圧・電流・配線の遅延は入っていません。
 
 ## 設計資料
 
 - 符号と演算の定義 — [演算・電気電子アーキテクチャ仕様](docs/ARCHITECTURE.md)
 - 信号規約、桁回路、表示と検査 — [電気設計](docs/ELECTRICAL.md)
 - 五行を1本の線の電圧で送る、演算部の外の伝送実験 — [五行1線の実験カード](docs/WIRE5.md)
-- モデルの実装 — [参考モデル](model/decimal.mjs)／[IC単位の構造モデル](model/gates.mjs)／[検証スクリプト](model/verify.mjs)
+- 一桁ユニットの範囲、決定、完了の条件 — [一桁ユニットの電気設計 要件定義](docs/REQUIREMENTS.md)
+- カードの結線と回路図 — `hw/cards/`（`card.json`、配線表、KiCad回路図）、ピン情報は `hw/pinspec/`
+- モデルの実装 — [参考モデル](model/decimal.mjs)／[IC単位の構造モデル](model/gates.mjs)／[カードの結線の評価](model/card.mjs)／[静的タイミング](model/timing.mjs)／[二桁ユニットの波形](model/wave.mjs)／[検証スクリプト](model/verify.mjs)
+- リセット回路のSPICE — [sim/reset.py](sim/reset.py)
+- 図の一覧と約束 — [閲覧用の図面](docs/design/images/README.md)
 - 五行の演算をプログラムから使う — [quint-logic](https://github.com/radiann-kswg/quint-logic)（JavaScript・Unity C#・.NET C#。`quint/` サブモジュール）
 - 平衡5進の算術とRAID風の保守との対応 — [balanced-radix](https://github.com/radiann-kswg/balanced-radix)（`radix/` サブモジュール）
 
-CPUの具体化は、本リポジトリを `structure/` サブモジュールとして参照する別リポジトリで進めています。一桁分の演算回路はKiCad回路図まで作成済みで、基板と実機は未作成です。[7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor)
+CPUの具体化は、本リポジトリを `structure/` サブモジュールとして参照する別リポジトリ [7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor) で進めています。基底のカード（`digit`・`cell`・`common`・`check`）の回路図と検証は本リポジトリで扱い、CPU固有のカード、基板、実機はそちらで扱います。
 
 7400SeriesStructuresは、資料の構成を参考にした別プロジェクトです。
