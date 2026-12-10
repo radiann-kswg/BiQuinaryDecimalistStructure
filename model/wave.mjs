@@ -5,7 +5,7 @@
 // CLK の立ち上がりの時刻に到着した変化も記録し、セットアップ、ホールド、CLR の最小幅と解除回復時間を検査する。
 // 捕捉前の R/COUT と、伝搬遅延経過後の Q/FAULT をクロック単位のモデルと照合する。
 import { loadUnit, unitCards } from './card.mjs';
-import { DELAY, SEQ, unit } from './timing.mjs';
+import { DELAY, SEQ, unit } from './propagation.mjs';
 import { unitOut, unitStep } from './gates.mjs';
 import { packDigit } from './decimal.mjs';
 
@@ -218,7 +218,7 @@ export const SCENES = {
     { b: d2(2), load_n: 1 }, { b: d2(1), load_n: 0, skew: { X1: 50 }, probe: 'carry' }, { b: d2(0), load_n: 1 }),
 };
 
-if (process.argv[1]?.endsWith('wave.mjs')) {
+if (typeof process !== 'undefined' && process.argv?.[1]?.endsWith('wave.mjs')) {
   const args = process.argv.slice(2);
   if (args.length === 1 && ['-h', '--help'].includes(args[0])) {
     console.log('使い方: node model/wave.mjs [クロック周期 ns ...]（既定 1000、560）');

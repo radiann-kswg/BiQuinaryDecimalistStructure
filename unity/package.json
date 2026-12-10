@@ -1,0 +1,8 @@
+{
+  "name": "com.radiann-kswg.bi-quinary-decimalist-structure",
+  "version": "0.1.0",
+  "displayName": "Bi-Quinary Decimalist Structure",
+  "description": "Bi-quinary arithmetic, card logic and digital waveforms",
+  "unity": "2022.3",
+  "author": {"name": "radiann-kswg"}
+}

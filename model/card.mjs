@@ -1,9 +1,6 @@
 // hw/cards/<card>/card.json の結線どおりに IC の動作モデルをつないで評価する。
 // 組合せ回路は settle、順序回路は tick（共通クロックの立ち上がり 1 回）で進める。
-import { readFileSync } from 'node:fs';
-
-const root = new URL('..', import.meta.url);
-const json = p => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
+import { cards, parts } from './card-data.generated.mjs';
 
 const gate = f => ({ out: v => ({ '1Y': f(v['1A'], v['1B']), '2Y': f(v['2A'], v['2B']), '3Y': f(v['3A'], v['3B']), '4Y': f(v['4A'], v['4B']) }) });
 const word = (v, names) => { let r = 0; for (let i = 0; i < names.length; i++) r |= v[names[i]] << i; return r; };
@@ -54,8 +51,9 @@ const SHARED = new Set(['VCC', 'GND', 'CLK']);  // どのカードでも同じ�
 export function loadUnit(instances) {
   const ics = [], pull = {};
   for (const { card, name = '', nets = {} } of instances) {
+    if (!Object.hasOwn(cards, card)) throw new RangeError('Unknown card: ' + card);
     const g = n => nets[n] ?? (SHARED.has(n) || !name ? n : `${name}.${n}`);
-    for (const c of json(`hw/cards/${card}/card.json`).components) {
+    for (const c of cards[card] ?? []) {
       if (c.kind === 'R' || c.kind === 'RN') {  // 電源へつながる抵抗は、駆動元の無いネットのレベルを決める
         const [com, ...rest] = Object.keys(c.pins).sort((a, b) => a - b).map(k => g(c.pins[k]));
         for (const n of rest) for (const [a, b] of [[com, n], [n, com]]) if (a === 'VCC' || a === 'GND') pull[b] = Number(a === 'VCC');
@@ -63,7 +61,7 @@ export function loadUnit(instances) {
       if (!c.part) continue;
       const model = MODELS[c.part];
       if (!model) throw new Error(`${c.ref}: ${c.part} の動作モデルが無い`);
-      const pins = Object.entries(json(`hw/pinspec/${c.part}.json`).pins).map(([num, p]) => ({ ...p, net: c.pins[num] === 'NC' ? null : g(c.pins[num]) }));
+      const pins = Object.entries(parts[c.part]).map(([num, p]) => ({ ...p, net: c.pins[num] === 'NC' ? null : g(c.pins[num]) }));
       const ck = pins.find(p => p.attr?.includes('clock'));
       if (ck && ck.net !== 'CLK') throw new Error(`${name}${c.ref}: クロック入力が共通クロック CLK でない（${ck.net}）`);
       ics.push({ id: `${name}.${c.ref}`, part: c.part, model, ins: pins.filter(p => p.dir === 'input'),

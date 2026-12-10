@@ -1,0 +1,19 @@
+{
+  "name": "@radiann-kswg/bi-quinary-decimalist-structure",
+  "version": "0.1.0",
+  "description": "Bi-quinary arithmetic, card logic and digital waveform models",
+  "type": "module",
+  "exports": "./model/index.mjs",
+  "files": [
+    "model/index.mjs",
+    "model/decimal.mjs",
+    "model/gates.mjs",
+    "model/card.mjs",
+    "model/card-data.generated.mjs",
+    "model/timing.mjs",
+    "model/propagation.mjs",
+    "model/wave.mjs",
+    "unity/Documentation~/usage.md"
+  ],
+  "private": true
+}
