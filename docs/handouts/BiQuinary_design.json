@@ -2,8 +2,8 @@
   "title": "Bi-Quinary 設計資料",
   "subtitle": "陰陽の 2 択と五行の 5 択で十進の一桁を表す、2×5 符号の演算と電気設計",
   "cover_image": "docs/design/images/code_table.png",
-  "status": "設計草案（演算仕様 v0.3、電気設計 v0.3、五行 1 線の実験カード v0.1）。回路は未製作・未検証",
-  "contents": "1 章 Bi-Quinary 論理の趣旨（README.md）、2 章 演算仕様、3 章 電気設計、4 章 五行 1 線の実験カード、付録 A 閲覧用の図面、付録 B 仮想回路プラグイン",
+  "status": "設計草案（演算仕様 v0.3、電気設計 v0.3、五行 1 線の実験カード v0.1）。二桁ユニットは回路図・モデル・SPICE で検証。基板・実機は未製作",
+  "contents": "1 章 Bi-Quinary 論理の趣旨、2 章 演算仕様、3 章 電気設計、4 章 五行 1 線の実験カード、付録 A 閲覧用の図面、付録 B 仮想回路プラグイン、付録 C カードの生成・接続・検証、付録 D データシート照合",
   "note": "正本はリポジトリの Markdown と model/ のモデルで、この PDF はその時点の写し。図は Claude Design で作図した閲覧用の図面で、正本と食い違ったら正本を正とする。",
   "chapters": [
     {
@@ -42,6 +42,14 @@
     {
       "num": "付録 B",
       "md": "unity/Documentation~/usage.md"
+    },
+    {
+      "num": "付録 C",
+      "md": "hw/README.md"
+    },
+    {
+      "num": "付録 D",
+      "md": "docs/DATASHEETS.md"
     }
   ]
 }
