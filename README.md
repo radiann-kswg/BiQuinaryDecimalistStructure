@@ -52,7 +52,7 @@
 
 ![図5　一桁ユニットのカード。digitとcellを桁の数だけ並べ、commonがリセットと停止をまとめる](docs/design/images/unit_cards.png)
 
-4枚とも状態は draft です。KiCad回路図はERCの違反が0件で、`card.json` の結線どおりにICのモデルをつないだ照合も通っています。基板と実機は作っていません。決めたことと完了の条件は [一桁ユニットの電気設計 要件定義](docs/REQUIREMENTS.md) にあります。カードごとの回路、タイミング、リセットと波形の検証の結果は [電気設計](docs/ELECTRICAL.md) v0.3にあります。
+4枚とも状態は draft です。KiCad回路図はERCの違反が0件で、`card.json` の結線どおりにICのモデルをつないだ照合も通っています。基板と実機は作っていません。決めたことと完了の条件は [一桁ユニットの電気設計 要件定義](docs/REQUIREMENTS.md) にあります。カードごとの回路、電流とバイパス、負荷を見込んだタイミング（二桁で557 ns）、リセット・波形・トランジスタ級の検証の結果は [電気設計](docs/ELECTRICAL.md) v0.3にあり、要件定義の完了の条件に挙げた項目はそろいました。クロックとCLRの到着条件、実負荷、電源の起動波形は、組み立てる段階で照合します。
 
 カードの生成、二桁の接続、ERC と SPICE の再実行手順は [カードの生成・接続・検証](hw/README.md) にあります。
 
@@ -92,7 +92,10 @@ Unity（`unity/package.json`）、.NET（`dotnet/RadianN.BiQuinary.csproj`）、
 - 一桁ユニットの範囲、決定、完了の条件 — [一桁ユニットの電気設計 要件定義](docs/REQUIREMENTS.md)
 - カードの結線と回路図 — `hw/cards/`（`card.json`、配線表、KiCad回路図）、ピン情報は `hw/pinspec/`
 - モデルの実装 — [参考モデル](model/decimal.mjs)／[IC単位の構造モデル](model/gates.mjs)／[カードの結線の評価](model/card.mjs)／[静的タイミング](model/timing.mjs)／[二桁ユニットの波形](model/wave.mjs)／[検証スクリプト](model/verify.mjs)
-- リセット回路のSPICE — [sim/reset.py](sim/reset.py)
+- カードの生成、二桁の接続、ERCとSPICEの再実行 — [カードの生成・接続・検証](hw/README.md)
+- 遅延と電源電流に使った値の出典 — [二桁ユニットのデータシート照合](docs/DATASHEETS.md)
+- リセット回路のSPICE — [sim/reset.py](sim/reset.py)（結果は [reset_result.txt](sim/reset_result.txt)）
+- 74HCの代表モデルによるトランジスタ級の確認 — [sim/transistor.py](sim/transistor.py)（結果と試した範囲は [transistor_result.txt](sim/transistor_result.txt)）
 - 図の一覧と約束 — [閲覧用の図面](docs/design/images/README.md)
 - 五行の演算をプログラムから使う — [quint-logic](https://github.com/radiann-kswg/quint-logic)（JavaScript・Unity C#・.NET C#。`quint/` サブモジュール）
 - 平衡5進の算術とRAID風の保守との対応 — [balanced-radix](https://github.com/radiann-kswg/balanced-radix)（`radix/` サブモジュール）
