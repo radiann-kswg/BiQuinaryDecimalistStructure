@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url);
 const json = p => JSON.parse(readFileSync(new URL(p, root), 'utf8'));
+
 const gate = f => ({ out: v => ({ '1Y': f(v['1A'], v['1B']), '2Y': f(v['2A'], v['2B']), '3Y': f(v['3A'], v['3B']), '4Y': f(v['4A'], v['4B']) }) });
 const word = (v, names) => { let r = 0; for (let i = 0; i < names.length; i++) r |= v[names[i]] << i; return r; };
 const bits = (x, names, inv = 0, o = {}) => { for (let i = 0; i < names.length; i++) o[names[i]] = ((x >> i) & 1) ^ inv; return o; };
@@ -87,6 +88,10 @@ export function loadUnit(instances) {
   const read = (ic, net) => { const v = {}; for (const p of ic.ins) v[p.name] = net[p.net] ?? 0; return v; };
   // inputs: 外から与えるネット → 0/1。state: 順序回路の IC の id → 内部状態（非同期クリアが効いていれば 0 に書き換える）
   function settle(inputs, state = {}) {
+    for (const n of Object.keys(inputs ?? {})) {
+      const driver = maker.get(n);
+      if (driver) throw new Error(`${n}: 外部入力と ${driver.id} が同時に駆動する`);
+    }
     const net = { ...pull, GND: 0, VCC: 1, ...inputs };
     for (let pass = 0; pass <= ics.length + 1; pass++) {
       let changed = false;

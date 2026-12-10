@@ -82,5 +82,40 @@ export function verifyCards() {
   // 二桁: 状態 2048 から 61 おき × 入力 16384 から 67 おき
   runUnit(2, range(2048).filter(i => i % 61 === 0).map(i => ({ q: [i & 15, (i >> 4) & 15], s: fromFF(i >> 8) })),
     range(16384).filter(i => i % 67 === 0).map(i => ctl([i & 15, (i >> 4) & 15], i >> 8)));
+
+  { // D14: 受け側の check を common の空いている FREQ2_n につないだ二桁ユニット
+    const { tick } = loadUnit([
+      ...unitCards(2),
+      { card: 'check', name: 'receiver', nets: { ...Object.fromEntries(LINES.map(line => [line, line])), LFREQ_n: 'FREQ2_n' } },
+    ]);
+    const valid = {
+      ...Object.fromEntries(LINES.map(line => [line, 1])), LX_WOOD_n: 0, LY_MOON_n: 0,
+      ...codeIn('B0_', 2), ...codeIn('B1_', 1), LOAD_n: 0, MIR: 0, INV: 0, CE: 1, K: 0, FREQ3_n: 1, RCIN: 1,
+    };
+    const st = { 'm.U2': toFF({ sync1: 1, run: 1, fault: 0 }), 'c0.U1': 1, 'c1.U1': 2 };
+    const registers = () => [st['c0.U1'], st['c1.U1']];
+    const clock = inputs => { n++; return tick(inputs, st); };
+
+    assert.throws(() => clock({ ...valid, LY_MOON_n: 1, FREQ2_n: 1 }), /FREQ2_n: 外部入力と .* が同時に駆動する/);
+    const before = clock({ ...valid, LY_MOON_n: 1 }); // 陰陽が両方 H。A/B の符号は有効なまま
+    assert.deepEqual([before.FREQ0_n, before.FREQ1_n, before.FREQ2_n, before.WINH, before.FAULT], [1, 1, 0, 1, 0]);
+    assert.deepEqual(registers(), [1, 2], '2+5 線が異常になった立ち上がりで全桁を保持する');
+    assert.equal(fromFF(st['m.U2']).fault, 1, '同じ立ち上がりで FAULT を取り込む');
+
+    const restored = clock(valid);
+    assert.deepEqual([restored.FREQ2_n, restored.WINH, restored.FAULT], [1, 1, 1]);
+    assert.deepEqual(registers(), [1, 2], '2+5 線が正常に戻っても全桁を保持する');
+    assert.equal(fromFF(st['m.U2']).fault, 1, '2+5 線が正常に戻った立ち上がりでも FAULT を保持する');
+
+    clock({ ...valid, RCIN: 0 });
+    assert.deepEqual([st['m.U2'], ...registers()], [0, 0, 0], 'リセットで FAULT と全桁をクリアする');
+    for (let edge = 1; edge <= 2; edge++) {
+      clock(valid);
+      assert.deepEqual(registers(), [0, 0], `E${edge} は書き込まない`);
+    }
+    clock(valid);
+    assert.deepEqual(registers(), [2, 1], 'E3 で二桁を書き込む');
+    assert.equal(fromFF(st['m.U2']).fault, 0);
+  }
   return `${n} card-level cases (digit, cell, common, check, one- and two-digit units)`;
 }

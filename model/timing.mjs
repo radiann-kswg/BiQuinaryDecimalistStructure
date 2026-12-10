@@ -15,9 +15,10 @@ export const DELAY = {  // 型番 → (入力ピン名, 出力ピン名) → ns
 };
 // ゲートの番号（1A・~{2G} の 1・2）。番号が違う入力と出力は同じパッケージでも別の回路
 export const unit = n => n.replace('~{', '').match(/^\d(?=\D)/)?.[0];
-export const SEQ = {  // CK→Q、入力ピンのセットアップ時間、CLR→Q、クリアの解除回復時間（trem）
-  '74x173': { ckq: 29, setup: p => (/G/.test(p) ? 25 : 19), clrq: 29, trem: 5 },
-  '74x175': { ckq: 35, setup: () => 19, clrq: 32, trem: 19 },
+// TC74HC173AP/AF・TC74HC175AP/AF の p.5（VCC 4.5 V、−40〜85 ℃、入力 tr=tf=6 ns）。単位は ns。
+export const SEQ = {
+  '74x173': { ckq: 29, setup: p => (/G/.test(p) ? 25 : 19), hold: 0, clrq: 29, trem: 5, clearWidth: 19, clockWidth: 19 },
+  '74x175': { ckq: 35, setup: () => 19, hold: 0, clrq: 32, trem: 19, clearWidth: 19, clockWidth: 19 },
 };
 
 export function timing(digits = 2) {
