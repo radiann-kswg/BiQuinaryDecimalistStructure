@@ -1,0 +1,29 @@
+R18 representative results, 2026-12-10
+ngspice-46 shared library (KiCad 10.0.3), DIP, VCC=5 V, 25 C, typical model.
+Nexperia product listing: HC/HCT Spice model (2022-02-17).
+Nexperia: https://assets.nexperia.com/documents/spice-model/hc.zip (HTTP 403 from this environment)
+Tested archive: https://github.com/user-attachments/files/17613069/NXP.74HC_component-level.zip
+Archive identifies itself as NXP Semiconductors HCMOS SPICE models v1.2 (2011-03-30).
+Byte equivalence to the unavailable official download could not be checked.
+Command: python sim/transistor.py .private/models/hc.zip
+
+archive SHA256: bbe9d5cba0fabdb5dfccc6dda719552a7568075e4a7fce6b3cce9d39aeef011e
+hc_tnomi.cir SHA256: f65e371d82ab5381a1768b7f98dabc5ebffccb3d28b23a5def500b99e47f8d20
+dip.s SHA256: 4df90cde67b30b64f2279f0e164d8c04033c2b9154bded97d167f71b7ab57d20
+HC14 reset input: 3/3 levels, VT+=2.504 V, VT-=1.896 V
+HC138 LED: VF=1.8 V R=1000 ohm, 4/4 levels, VOL=0.144 V, I=3.009 mA
+HC138 LED: VF=2.8 V R=680 ohm, 4/4 levels, VOL=0.142 V, I=2.959 mA
+digit U9 K -> K_n -> LCING (CE=0): rise 5.97 ns
+digit U9 K -> K_n -> LCING (CE=0): fall 6.30 ns
+digit U9: 6/6 levels
+
+Model coverage:
+- HC14 is verified as one Schmitt input stage. An exploratory two-stage
+  cascade with the same RC ramp did not converge (timestep too small);
+  reset corner verification remains in reset.py (R16).
+- HC138 provides one select/output path with a second input, not the
+  complete 3-to-8 truth table. Its literal A=0, G2A=0 pin test returned H
+  on the modeled Y0 lead, so only the representative output sink was used.
+- HC02 provides a one-input inverting arc. It represents the tied-input
+  gate and CE=0 branch of U9. CE=1 and the full digit path were omitted
+  because the required inputs/subcircuits are absent (including HC283).
