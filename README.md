@@ -52,7 +52,7 @@
 
 ![図5　一桁ユニットのカード。digitとcellを桁の数だけ並べ、commonがリセットと停止をまとめる](docs/design/images/unit_cards.png)
 
-4枚とも状態は draft です。KiCad回路図はERCの違反が0件で、`card.json` の結線どおりにICのモデルをつないだ照合も通っています。基板と実機は作っていません。決めたことと完了の条件は [一桁ユニットの電気設計 要件定義](docs/REQUIREMENTS.md) にあります。[電気設計](docs/ELECTRICAL.md) はv0.2のままで、カードの設計の書き入れはこれからです。
+4枚とも状態は draft です。KiCad回路図はERCの違反が0件で、`card.json` の結線どおりにICのモデルをつないだ照合も通っています。基板と実機は作っていません。決めたことと完了の条件は [一桁ユニットの電気設計 要件定義](docs/REQUIREMENTS.md) にあります。カードごとの回路、タイミング、リセットと波形の検証の結果は [電気設計](docs/ELECTRICAL.md) v0.3にあります。
 
 ## モデルを動かす
 
