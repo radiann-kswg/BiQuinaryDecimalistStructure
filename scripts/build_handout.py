@@ -283,68 +283,77 @@ def crop_svg(src: Path, dst: Path, margin: float = 6.0) -> None:
 # ---------- 組版 ----------
 
 CSS = r'''
-@page { size: A4; margin: 20mm 18mm 20mm 18mm;
-  @top-right { content: "__HEADER__"; font-family: "BIZ UDPGothic", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 7pt; color: #5c6166; }
-  @bottom-center { content: counter(page) " / " counter(pages); font-family: "BIZ UDPGothic", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 7pt; color: #5c6166; } }
+/* 生成りの紙に墨と朱。図（漆黒の計器盤）と同じ書体を使う。書体はすべて SIL OFL 1.1（FONT_LINK） */
+@page { size: A4; margin: 20mm 18mm 20mm 18mm; background: #f4ecd8;
+  @top-right { content: "__HEADER__"; font-family: "Zen Old Mincho", "Noto Serif JP", "Noto Serif CJK JP", "BIZ UDPMincho", "Yu Mincho", serif; font-size: 7pt; color: #6f6250; }
+  @bottom-center { content: counter(page) " / " counter(pages); font-family: "IBM Plex Mono", "Consolas", "DejaVu Sans Mono", monospace; font-size: 7pt; color: #6f6250; } }
 @page :first { @top-right { content: none; } @bottom-center { content: none; } }
-@page wide { size: A3 landscape; margin: 10mm 10mm 14mm 10mm; }
-html { font-family: "BIZ UDPGothic", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Meiryo", sans-serif; font-size: 10pt; line-height: 1.75; color: #222222; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@page wide { size: A3 landscape; margin: 10mm 10mm 14mm 10mm; background: #f4ecd8; }
+html { font-family: "Zen Old Mincho", "Noto Serif JP", "Noto Serif CJK JP", "BIZ UDPMincho", "Yu Mincho", serif; font-size: 10pt; line-height: 1.8; color: #2a211a; background: #f4ecd8; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; }
-h1, h2, .toc-h a { font-family: "Noto Serif JP", "Noto Serif CJK JP", "BIZ UDPMincho", "Yu Mincho", serif; font-weight: 600; }
-code, pre, .eyebrow, .chap-src { font-family: "Consolas", "DejaVu Sans Mono", "BIZ UDGothic", "Noto Sans CJK JP", monospace; }
-code { font-size: 0.9em; background: #f4f5f6; border-radius: 3px; padding: 0 3px; }
-pre { background: #f4f5f6; border-radius: 4px; padding: 10px 12px; font-size: 7.8pt; line-height: 1.55; white-space: pre-wrap; word-break: break-all; }
+h1, h2, .toc-h a { font-family: "Zen Antique", "Noto Serif JP", "Noto Serif CJK JP", "BIZ UDPMincho", "Yu Mincho", serif; font-weight: 400; }
+h3, b, strong, th { font-weight: 700; }
+code, pre, .eyebrow, .chap-src { font-family: "IBM Plex Mono", "Consolas", "DejaVu Sans Mono", "BIZ UDGothic", "Noto Sans CJK JP", monospace; }
+code { font-size: 0.88em; background: #eadfc4; border-radius: 2px; padding: 0 3px; }
+pre { background: #eadfc4; border-left: 1.2px solid #a8894e; border-radius: 2px; padding: 10px 12px; font-size: 7.6pt; line-height: 1.55; white-space: pre-wrap; word-break: break-all; }
 pre code { background: none; padding: 0; font-size: inherit; }
 a { color: inherit; text-decoration: none; }
-.cover { page-break-after: always; padding-top: 20mm; }
-.eyebrow { color: #5c6166; font-size: 8.5pt; }
-.cover-title { font-size: 30pt; margin: 3mm 0 2mm; line-height: 1.25; }
-.cover-sub { color: #5c6166; font-size: 11pt; margin: 0 0 10mm; }
+.cover { page-break-after: always; padding-top: 14mm; }
+.eyebrow { color: #6f6250; font-size: 8.5pt; letter-spacing: 0.04em; }
+.eyebrow::before { content: ""; display: inline-block; width: 3mm; height: 3mm; margin-right: 2.5mm; background: #b5382a; border-radius: 0.4mm; vertical-align: -0.4mm; }
+.cover-title { font-size: 31pt; margin: 4mm 0 2mm; line-height: 1.25; letter-spacing: 0.04em; }
+.cover-sub { color: #6f6250; font-size: 11pt; margin: 0 0 9mm; padding-bottom: 5mm; border-bottom: 2.4px double #a8894e; }
 .cover-img { width: 100%; margin-bottom: 8mm; }
 table.meta { width: 100%; font-size: 9pt; }
 table.meta th { width: 18mm; white-space: nowrap; }
-.cover-note { color: #5c6166; font-size: 8.5pt; margin-top: 6mm; }
+.cover-note { color: #6f6250; font-size: 8.5pt; margin-top: 6mm; }
 .toc { page-break-after: always; }
-.toc h1 { font-size: 21pt; margin: 0 0 7mm; }
+.toc h1 { font-size: 21pt; margin: 0 0 7mm; letter-spacing: 0.3em; }
 .toc-ch { margin-bottom: 4.5mm; break-inside: avoid; }
-.toc-h { font-size: 11.5pt; border-bottom: 0.5px solid #c9cdd2; padding-bottom: 1mm; margin-bottom: 1.5mm; }
-.toc-h .num { display: inline-block; min-width: 16mm; font-size: 9pt; font-weight: 700; color: #5c6166; }
+.toc-h { font-size: 11.5pt; border-bottom: 0.5px solid #c7b48a; padding-bottom: 1mm; margin-bottom: 1.5mm; }
+.toc-h .num { display: inline-block; min-width: 16mm; font-family: "Zen Old Mincho", "Noto Serif JP", "Yu Mincho", serif; font-size: 9pt; font-weight: 700; color: #b5382a; }
 .toc-sub { columns: 2; column-gap: 10mm; margin: 0 0 0 16mm; padding: 0; list-style: none; font-size: 9pt; }
 .toc-sub li { break-inside: avoid; }
 .chapter { page-break-before: always; }
-.chap-head { margin-bottom: 7mm; padding-bottom: 2.5mm; border-bottom: 1.2px solid #222222; }
-.chap-num { display: flex; align-items: center; font-size: 10pt; font-weight: 700; color: #5c6166; }
-.chapter h1 { font-size: 21pt; margin: 2mm 0 1.5mm; line-height: 1.3; }
-.chap-src { font-size: 7.5pt; color: #5c6166; }
+.chap-head { margin-bottom: 7mm; padding-bottom: 2.5mm; border-bottom: 2.4px double #a8894e; }
+.chap-num { display: flex; align-items: center; font-size: 10pt; font-weight: 700; color: #b5382a; }
+.chapter h1 { font-size: 22pt; margin: 2mm 0 1.5mm; line-height: 1.3; letter-spacing: 0.03em; }
+.chap-src { font-size: 7.5pt; color: #6f6250; }
 /* 章番号の灯。五行の位置が X、輪が月（Y = 0）、塗りが日（Y = 1）。色は lamps() が --c で渡す */
 .lamps { display: inline-flex; align-items: center; gap: 1.6mm; margin-right: 3mm; }
 .lamps i { box-sizing: border-box; border-radius: 50%; }
-.lamps .off { width: 1.4mm; height: 1.4mm; margin: 0 1mm; background: #c9cdd2; }
+.lamps .off { width: 1.4mm; height: 1.4mm; margin: 0 1mm; background: #c7b48a; }
 .lamps .on { width: 3.4mm; height: 3.4mm; border: 0.7mm solid var(--c); }
 .lamps .on.y1 { background: var(--c); }
-h2 { font-size: 14pt; margin: 8mm 0 3mm; padding-bottom: 1.2mm; border-bottom: 0.5px solid #c9cdd2; line-height: 1.4; break-after: avoid; }
+h2 { font-size: 14pt; margin: 8mm 0 3mm; padding-bottom: 1.2mm; border-bottom: 0.5px solid #a8894e; line-height: 1.4; break-after: avoid; }
+h2::before { content: ""; display: inline-block; width: 2mm; height: 2mm; margin-right: 2.2mm; background: #b5382a; vertical-align: 0.6mm; }
 h3 { font-size: 10.5pt; margin: 5mm 0 2mm; break-after: avoid; }
 p { margin: 0 0 3mm; }
 ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
 ul.task-list { list-style: none; padding-left: 1mm; }
 input[type=checkbox] { margin-right: 4px; }
-blockquote { margin: 0 0 4mm; padding: 2.5mm 4mm; background: #f4f5f6; border-radius: 4px; font-size: 9pt; }
+blockquote { margin: 0 0 4mm; padding: 2.5mm 4mm; background: #eadfc4; border-left: 1.2px solid #b5382a; border-radius: 2px; font-size: 9pt; }
 blockquote p { margin: 0 0 1mm; }
-table { border-collapse: collapse; width: auto; max-width: 100%; margin: 1mm 0 5mm; font-size: 8.4pt; line-height: 1.55; border-top: 1.2px solid #222222; border-bottom: 1.2px solid #222222; }
-th { font-weight: 700; text-align: left; border-bottom: 0.8px solid #222222; min-width: 2.4em; }
+table { border-collapse: collapse; width: auto; max-width: 100%; margin: 1mm 0 5mm; font-size: 8.4pt; line-height: 1.6; border-top: 1.2px solid #2a211a; border-bottom: 1.2px solid #2a211a; }
+th { text-align: left; border-bottom: 0.8px solid #a8894e; min-width: 2.4em; }
 th, td { padding: 3.5px 8px; vertical-align: top; }
-td { border-bottom: 0.5px solid #c9cdd2; }
+td { border-bottom: 0.5px solid #c7b48a; }
 tr:last-child td { border-bottom: none; }
 tr { break-inside: avoid; }
 thead { display: table-header-group; }
 figure { margin: 3mm 0 6mm; break-inside: avoid; }
 figure img { display: block; width: 100%; }
-figcaption { font-size: 8pt; color: #5c6166; text-align: center; margin-top: 1mm; }
+figcaption { font-size: 8pt; color: #6f6250; text-align: center; margin-top: 1.5mm; }
 .schem { page: wide; }
 .schem .chap-head { margin-bottom: 2mm; }
-.schem-note { font-size: 8.5pt; color: #5c6166; margin-bottom: 2mm; }
-.schem-img { display: block; box-sizing: border-box; width: 100%; max-height: 222mm; object-fit: contain; border: 0.5px solid #c9cdd2; }
+.schem-note { font-size: 8.5pt; color: #6f6250; margin-bottom: 2mm; }
+.schem-img { display: block; box-sizing: border-box; width: 100%; max-height: 222mm; object-fit: contain; background: #ffffff; border: 0.5px solid #a8894e; }
 '''
+
+# 書体は Google Fonts から読む（すべて SIL OFL 1.1）。つながらない環境では CSS の後ろの書体（Noto Serif JP・游明朝など）で組む
+FONT_LINK = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700'
+             '&family=Zen+Antique&family=Zen+Old+Mincho:wght@400;700&display=block">')
+
 
 
 PHASES = ('#2f7d5a', '#c43a2f', '#b98a12', '#7d858d', '#1e4f8f')  # 木・火・土・金・水
@@ -453,7 +462,7 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
              + (f'<p class="cover-note">{html.escape(conf["note"])}</p>' if conf.get('note') else '') + '</section>')
     header = f'{conf["title"]}（{date}）'.replace('"', '\\"')
     doc = (f'<!doctype html><html lang="ja"><head><meta charset="utf-8"><title>{html.escape(conf["title"])}</title>'
-           f'<style>{CSS.replace("__HEADER__", header)}</style></head><body>{cover}'
+           f'{FONT_LINK}<style>{CSS.replace("__HEADER__", header)}</style></head><body>{cover}'
            f'<section class="toc"><h1>目次</h1>{"".join(toc)}</section>{"".join(parts)}</body></html>')
     page = work / f'{name}.html'
     page.write_text(doc, encoding='utf-8')
