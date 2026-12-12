@@ -17,8 +17,8 @@
 | `digit_slice.png` | DigitSlice | 十進桁スライス（五行の段と陰陽の段、補正と繰り上がりの門） | `docs/ELECTRICAL.md` 3 章 |
 | `signed_relation.png` | BiqSignedRelation | 平衡 5 進の桁 s = X−2、零の置き場所、木を A とした符号つきの関係と表 | `docs/ARCHITECTURE.md`「平衡 5 進の 1 桁として読む」 |
 | `raid_parity.png` | BiqRaid | 桁の XOR で P を作り、関係で失われた 1 列を戻す（8・7・3 の例）。balanced-radix との違い、Q を扱わない理由 | `docs/ARCHITECTURE.md`「RAID 風の保守」 |
-| `getsurei_table.png` | GetsureiTable（キャンバスへ未反映） | 月令の五行配当。余り X の列ごとの行（土・水・火・木・金）、現行方式の行との対比、相生順の番号 F、方位、羅盤の配置 | `docs/ARCHITECTURE.md`「月令の五行配当」の「対応」 |
-| `getsurei_cycle.png` | GetsureiCycle（キャンバスへ未反映） | 月令配当での相生・相剋の巡りと、行に当たる桁。変換の表 f・g、8 の INC・相生・相剋の例 | `docs/ARCHITECTURE.md`「月令の五行配当」の「対応」「演算の区別」、`model/verify.mjs` の固定表 |
+| `getsurei_table.png` | GetsureiTable | 月令の五行配当。余り X の列ごとの行（土・水・火・木・金）、現行方式の行との対比、十進 0〜9 とコンパクト符号、相生順の番号 F、方位、羅盤の配置 | `docs/ARCHITECTURE.md`「月令の五行配当」の「対応」 |
+| `getsurei_cycle.png` | GetsureiCycle | 月令配当での相生・相剋の巡りと、行に当たる桁。変換の表 f・g、8 の INC・相生・相剋の例 | `docs/ARCHITECTURE.md`「月令の五行配当」の「対応」「演算の区別」、`model/verify.mjs` の固定表 |
 | `unit_cards.png` | UnitCards | 一桁ユニットのカード（`digit`・`cell`・`common` と任意の `check`）と、カードの間を渡る信号 | `README.md`「一桁ユニットをカードで組む」、`docs/REQUIREMENTS.md` D5・D9・D14、`hw/cards/*/card.json` の `connector`、`model/card.mjs` の `unitCards` |
 | `card_flow.png` | CardFlow | `card.json` と pinspec から、回路図（`gen_card.py`）、検証（`model/`・`sim/`）、仮想回路のパッケージ（`gen_packages.mjs`）を作る流れ | `README.md`「モデルを動かす」、`docs/REQUIREMENTS.md` D3・D4・D7、`unity/Documentation~/usage.md` |
 
@@ -26,7 +26,7 @@
 
 `code_split`・`phase_cycle`・`carry_modes`・`lines_2plus5`・`code_table`・`signed_relation`・`raid_parity` に出る五行の色と並びは、現行方式（X を相生順の番号としても読む、既定）の読み。月令配当の読みは `getsurei_table`・`getsurei_cycle` の 2 枚に描く。
 
-`getsurei_table`・`getsurei_cycle` の 2 枚（2026-12-12 に追加）は、キャンバスのアートボードがまだ無い。下の「図の約束」に合わせた HTML を作図スクリプトで書き出し（値は `model/decimal.mjs` の関数を実行して埋め、周期と表は `assert` で確かめる）、ヘッドレス Chrome で 2 倍の解像度で撮った。枠と隅飾りは `lacquer.mjs` を通していないので、ほかの図と細部が違う。キャンバスへ反映するときに `lacquer.mjs` で写し直す。
+`getsurei_table`・`getsurei_cycle` の 2 枚は 2026-12-12 に追加した。白地の元は無く、`project/work/style/getsurei.mjs` が直接描く（値は変換の表 f・g から作り、行の並び・周期・8 の例を `assert` で確かめる）。
 
 `UnitCards`・`CardFlow` の 2 枚は、IC の個数や検証の件数のように増減する数を図に入れていない（IC の型番の並びだけは `card.json` から写した）。
 
@@ -34,7 +34,7 @@
 
 図は 2 段で作る。中身（配置と文）は白地のアートボードで決め、見た目はそこから機械的に写す。作業ファイルはキャンバスの `project/work/` に置いてある。
 
-1. 中身を直す。白地の元は `project/work/style/src/<アートボード>.src.html`。`Biq*` の 2 枚は作図スクリプト `project/work/biquinary/`（`node build.mjs biq`。値は `model/` の関数を実行して埋め、図の文は `assert` で確かめる。リポジトリの場所は環境変数 `BIQ`）、`UnitCards`・`CardFlow` は `project/work/cards/mk.mjs` が書き出すので、そちらを直して出力を `src/` へ `<アートボード>.src.html` の名前で置く。`Main`（符号の表）だけは白地の元が無く、`project/work/style/main.mjs` が直接描く。
+1. 中身を直す。白地の元は `project/work/style/src/<アートボード>.src.html`。`Biq*` の 2 枚は作図スクリプト `project/work/biquinary/`（`node build.mjs biq`。値は `model/` の関数を実行して埋め、図の文は `assert` で確かめる。リポジトリの場所は環境変数 `BIQ`）、`UnitCards`・`CardFlow` は `project/work/cards/mk.mjs` が書き出すので、そちらを直して出力を `src/` へ `<アートボード>.src.html` の名前で置く。`Main`（符号の表）と月令の 2 枚（`Getsurei*`）は白地の元が無く、`project/work/style/main.mjs`・`getsurei.mjs` が直接描く。
 2. 見た目を写して撮る。`project/work/style/` で `node build.mjs [アートボード名...]`。`lacquer.mjs` が色と書体を写して枠・隅飾り・印を足し、`canvas/<アートボード>.dc.html`（キャンバスへ送るアートボード）と `out/<ファイル>.png`（2 倍の解像度）を書き出す。Playwright が要る。書体は Google Fonts から読む。つながらない環境では、下の 5 書体の ttf を置いたフォルダを環境変数 `FONT_DIR` で渡す（ファイル名は `shoot.mjs`）。
 3. `canvas/*.dc.html` をキャンバスへ送り、`out/*.png` をこのフォルダへ置く（`x5y2dp_datapath.png` は 7400SeriesDecimalistProcessor の同じフォルダ）。
 
