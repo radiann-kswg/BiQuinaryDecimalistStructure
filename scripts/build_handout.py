@@ -340,6 +340,7 @@ th, td { padding: 3.5px 8px; vertical-align: top; }
 td { border-bottom: 0.5px solid #c7b48a; }
 tr:last-child td { border-bottom: none; }
 tr { break-inside: avoid; }
+table:not(:has(tbody tr:nth-child(13))) { break-inside: avoid; }  /* 本体 12 行までの表は頁をまたがない */
 thead { display: table-header-group; }
 figure { margin: 3mm 0 6mm; break-inside: avoid; }
 figure img { display: block; width: 100%; }
