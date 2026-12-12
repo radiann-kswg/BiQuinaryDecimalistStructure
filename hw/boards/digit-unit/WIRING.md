@@ -10,7 +10,7 @@
 - 補足: scripts/gen_unit_board.mjs が hw/cards/ の digit・cell・common から組む。手で編集しない。
 - 補足: 3 カードの結線は写しただけで変えていない（各部品の from が元のカードと参照名）。カード間は model/card.mjs の unitCards(1) と同じ。
 - 補足: 違い: 47 µF は 3 個を 1 個にまとめた。IC の device は所有者が決めた実型番。
-- 補足: 足す回路は未検証（SPICE・実機なし）。scripts/check_unit_board.mjs がデジタルの部分を unitCards(1) と照合する。
+- 補足: 足す回路は実機で未確認。scripts/check_unit_board.mjs がデジタルの部分を unitCards(1) と照合する。手動ステップの時定数は sim/step.py の計算（74HC14 のしきい値の上下限と部品の許容差）で、SPICE はかけていない。入口は未検証。
 - 補足: 74HC173 は CD74HC173E を想定（上流の照合は東芝 TC74HC173AP の資料。TI の資料との読み合わせは未了）。
 
 ## U1 — 74x283（CD74HC283E）
@@ -444,7 +444,7 @@
 | C17 | C | 0.1u | `VCC` | `GND` | U3 のパスコン（VCC ピンの近く） |
 | C18 | C | 0.1u | `VCC` | `GND` | 手動ステップの 74HC14 のパスコン（VCC ピンの近く） |
 | R13 | R | 10k | `VCC` | `STEP_SW` | 手動ステップのプルアップ |
-| R14 | R | 10k | `STEP_SW` | `STEP_RC` | 手動ステップの時定数と、74HC14 の入力の保護 |
+| R14 | R | 47k | `STEP_SW` | `STEP_RC` | 手動ステップの時定数と、74HC14 の入力の保護（sim/step.py の計算） |
 | C19 | C | 1u | `STEP_RC` | `GND` | 手動ステップの時定数（チャタリングの吸収） |
 | SW2 | SW | 押しボタン | `STEP_SW` | `GND` | 手動ステップ（押すとクロックが 1 回立ち上がる） |
 | R15 | R | 10k | `GND` | `B_Y` | B_Y のプルダウン（スイッチ OFF で L） |

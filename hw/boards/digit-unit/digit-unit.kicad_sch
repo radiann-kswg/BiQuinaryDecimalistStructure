@@ -2088,7 +2088,7 @@
     (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no)
     (uuid "4662eca9-1f14-5b6b-b289-2a8b107650ef")
     (property "Reference" "R14" (at 203.2 859.79 0) (effects (font (size 1.27 1.27))))
-    (property "Value" "10k" (at 203.2 867.41 0) (effects (font (size 1.27 1.27))))
+    (property "Value" "47k" (at 203.2 867.41 0) (effects (font (size 1.27 1.27))))
     (property "Footprint" "Resistor_SMD:R_0805_2012Metric" (at 203.2 863.6 0) (effects (font (size 1.27 1.27)) hide))
     (property "Datasheet" "" (at 203.2 863.6 0) (effects (font (size 1.27 1.27)) hide))
     (pin "1" (uuid "44a6ece3-426e-5a99-afe6-6c780c99a210"))

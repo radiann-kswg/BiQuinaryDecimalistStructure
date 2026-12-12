@@ -48,7 +48,7 @@ ERC とモデルの照合は回路図段階の検証。組立へ進む場合は�
 
 ## 試作基板（`hw/boards/`）
 
-`hw/boards/digit-unit/` は、一桁ユニットの最初の試作基板の結線（draft）。`digit`・`cell`・`common` の `card.json` を変えずに写してつなぎ、手動ステップのクロック、入力の DIP スイッチ、5 V の入口（USB Type-C と 2 ピンのピンヘッダ）、ジャンパ、拡張のピンヘッダを足したもの。足した回路は未検証（SPICE・実機なし）で、基板のレイアウトと製造ファイルは無い。
+`hw/boards/digit-unit/` は、一桁ユニットの最初の試作基板の結線（draft）。`digit`・`cell`・`common` の `card.json` を変えずに写してつなぎ、手動ステップのクロック、入力の DIP スイッチ、5 V の入口（USB Type-C と 2 ピンのピンヘッダ）、ジャンパ、拡張のピンヘッダを足したもの。足した回路は SPICE と実機で未確認で、基板のレイアウトと製造ファイルは無い。手動ステップの時定数（10 kΩ・47 kΩ・1 µF）だけは `python sim/step.py`（`sim/` で実行）が、74HC14 のしきい値の上下限と部品の許容差から、押して 22.8〜91.7 ms で立ち上がり、10 ms 以内のチャタリングではしきい値に届かないことを式で確かめる。
 
 ```sh
 node scripts/gen_unit_board.mjs            # 3 カードから hw/boards/digit-unit/card.json を組む

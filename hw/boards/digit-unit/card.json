@@ -6,7 +6,7 @@
     "scripts/gen_unit_board.mjs が hw/cards/ の digit・cell・common から組む。手で編集しない。",
     "3 カードの結線は写しただけで変えていない（各部品の from が元のカードと参照名）。カード間は model/card.mjs の unitCards(1) と同じ。",
     "違い: 47 µF は 3 個を 1 個にまとめた。IC の device は所有者が決めた実型番。",
-    "足す回路は未検証（SPICE・実機なし）。scripts/check_unit_board.mjs がデジタルの部分を unitCards(1) と照合する。",
+    "足す回路は実機で未確認。scripts/check_unit_board.mjs がデジタルの部分を unitCards(1) と照合する。手動ステップの時定数は sim/step.py の計算（74HC14 のしきい値の上下限と部品の許容差）で、SPICE はかけていない。入口は未検証。",
     "74HC173 は CD74HC173E を想定（上流の照合は東芝 TC74HC173AP の資料。TI の資料との読み合わせは未了）。"
   ],
   "connector": {
@@ -1130,8 +1130,8 @@
       "ref": "R14",
       "from": "足す回路",
       "kind": "R",
-      "value": "10k",
-      "role": "手動ステップの時定数と、74HC14 の入力の保護",
+      "value": "47k",
+      "role": "手動ステップの時定数と、74HC14 の入力の保護（sim/step.py の計算）",
       "pins": {
         "1": "STEP_SW",
         "2": "STEP_RC"

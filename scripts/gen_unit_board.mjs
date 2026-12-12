@@ -68,7 +68,7 @@ components.push({ ref: nextRef('U'), from: '足す回路', part: '74x14', device
   nc: Object.fromEntries([4, 6, 8, 10, 12].map(k => [k, '使わないゲートの出力'])) });
 C01('手動ステップの 74HC14 のパスコン（VCC ピンの近く）');
 R('10k', 'VCC', 'STEP_SW', '手動ステップのプルアップ');
-R('10k', 'STEP_SW', 'STEP_RC', '手動ステップの時定数と、74HC14 の入力の保護');
+R('47k', 'STEP_SW', 'STEP_RC', '手動ステップの時定数と、74HC14 の入力の保護（sim/step.py の計算）');
 add('C', { kind: 'C', value: '1u', role: '手動ステップの時定数（チャタリングの吸収）', pins: { 1: 'STEP_RC', 2: 'GND' }, footprint: FOOTPRINT.C });
 add('SW', { kind: 'SW', value: '押しボタン', role: '手動ステップ（押すとクロックが 1 回立ち上がる）', pins: { 1: 'STEP_SW', 2: 'GND' }, footprint: FOOTPRINT.SW });
 header('JP', 'CLK 切替', 'クロックの源の切替。1-2 で手動ステップ、2-3 で外部クロック', ['STEP', 'CLK', 'CLK_EXT'],
@@ -107,7 +107,7 @@ const board = {
     'scripts/gen_unit_board.mjs が hw/cards/ の digit・cell・common から組む。手で編集しない。',
     '3 カードの結線は写しただけで変えていない（各部品の from が元のカードと参照名）。カード間は model/card.mjs の unitCards(1) と同じ。',
     '違い: 47 µF は 3 個を 1 個にまとめた。IC の device は所有者が決めた実型番。',
-    '足す回路は未検証（SPICE・実機なし）。scripts/check_unit_board.mjs がデジタルの部分を unitCards(1) と照合する。',
+    '足す回路は実機で未確認。scripts/check_unit_board.mjs がデジタルの部分を unitCards(1) と照合する。手動ステップの時定数は sim/step.py の計算（74HC14 のしきい値の上下限と部品の許容差）で、SPICE はかけていない。入口は未検証。',
     '74HC173 は CD74HC173E を想定（上流の照合は東芝 TC74HC173AP の資料。TI の資料との読み合わせは未了）。',
   ],
   connector: { ref: 'J1', note: '拡張と観測（2.54 mm の 2 × 15）。暫定', value: '拡張 2x15',
