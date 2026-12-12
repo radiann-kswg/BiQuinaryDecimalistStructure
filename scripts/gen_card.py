@@ -49,6 +49,8 @@ REF_PREFIX = {"LED": "D", "SW": "SW", "RN": "RN"}  # 無い種類は頭文字
 NETWORKS = {"RN"}  # 共通端子型の集合抵抗。1 番が共通端子
 DEFAULT_CLI = r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
 _NS = uuid.UUID("7400c0de-0000-4000-8000-000000000000")
+PASSIVES_PER_ROW = None  # 受動部品を折り返す個数。None は 1 列（カードの既定）。基板の生成（gen_board.py）が変える
+PASSIVE_ROW_H = 63.5
 
 
 class CardError(Exception):
@@ -353,7 +355,10 @@ def write_schematic(card: str, data: dict, comps) -> Path:
         if name not in done:
             libs.append(sym)
             done.add(name)
-        place(name, d["ref"], d.get("value", ""), pos, half_h, x0 + i * 38.1, y, d["pins"])
+        col, row = (i % PASSIVES_PER_ROW, i // PASSIVES_PER_ROW) if PASSIVES_PER_ROW else (i, 0)
+        place(name, d["ref"], d.get("value", ""), pos, half_h, x0 + col * 38.1, y + row * PASSIVE_ROW_H, d["pins"])
+    if PASSIVES_PER_ROW:
+        y += (sum("kind" in c["def"] for c in comps) - 1) // PASSIVES_PER_ROW * PASSIVE_ROW_H
 
     purpose = data.get("nets", {})
     if purpose:  # ネットの用途を回路図の左下に書く
