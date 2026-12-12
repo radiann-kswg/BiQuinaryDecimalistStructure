@@ -14,17 +14,8 @@ const TIN = 30;  // 立ち上がりから外部入力（B・LOAD_n）が変わ�
 const CAPTURE_DELAY = Math.max(...Object.values(SEQ).map(s => s.ckq));
 const isClock = p => p.attr?.includes('clock');
 
-// cycles: 立ち上がりごとの入力 { b: [下位, 上位], load_n, rcin, skew, inject, probe }
-//   rcin: 74HC14 の入力（L でリセット）。前の立ち上がりから P/2 で変える
-//   skew: B のビットごとの遅れ ns（{ X2: 0, X1: 10 } など）。途中の一瞬の無効符号を作る
-//   inject: 前の立ち上がりから TIN でレジスタの中身を書き換える（故障の注入）{ 桁: 符号 }
-export function simulate(cycles, P, start = { q: [packDigit(7), packDigit(2)], s: { sync1: 1, run: 1, fault: 1 } }) {
-  if (!Number.isSafeInteger(P) || P <= 0) throw new RangeError('周期は正の整数 ns で指定する');
-  const { settle, ics } = loadUnit(unitCards(2));
-  const fixed = { MIR: 0, INV: 0, CE: 1, K: 0, FREQ2_n: 1, FREQ3_n: 1 };
-  const word = c => Object.fromEntries(c.b.flatMap((d, i) => BITS.map(n => [`B${i}_${n}`, (d >> BIT[n]) & 1])));
-  const st = { 'c0.U1': start.q[0], 'c1.U1': start.q[1], 'm.U2': start.s.sync1 | (start.s.run << 1) | (start.s.fault << 2) };
-  const val = settle({ ...fixed, ...word(cycles[0]), LOAD_n: cycles[0].load_n, RCIN: 1, CLK: 0 }, st);
+// 初期状態を settle で決め、以降は各 IC の入力変化から出力の変化を予約する。
+function waveEngine(ics, val, st) {
   const initial = { ...val }, transitions = {};
   const readers = {};
   for (const ic of ics) for (const p of ic.ins) if (p.net) (readers[p.net] ??= []).push({ ic, p });
@@ -35,7 +26,6 @@ export function simulate(cycles, P, start = { q: [packDigit(7), packDigit(2)], s
     pending[net] = q;
   };
   const read = ic => Object.fromEntries(ic.ins.map(p => [p.name, val[p.net] ?? 0]));
-  const result = { violations: [], mismatches: [], slack: {}, clearPulses: {}, edges: 0, observations: {} };
   const drive = (ic, t, out) => {
     for (const p of ic.outs) schedule(p.net, t, out[p.name]);
   };
@@ -77,6 +67,48 @@ export function simulate(cycles, P, start = { q: [packDigit(7), packDigit(2)], s
       }
     }
   };
+  const nextTime = () => Math.min(...Object.values(pending).map(q => q[0]?.t ?? Infinity));
+  const due = t => {
+    const events = [];
+    for (const [net, q] of Object.entries(pending)) if (q[0]?.t === t) events.push({ net, v: q.shift().v });
+    return events;
+  };
+  return { initial, transitions, drive, read, apply, nextTime, due };
+}
+
+// 表示段などのカード群に端子変化を時刻順に与える。遅延は 50 pF 欄。
+// 同時に変わる入力は一度に渡す。CLK はデータが整定した別の時刻に与える。
+export function cardWave(circuit, inputs, state = {}) {
+  const st = { ...state }, val = circuit.settle(inputs, st);
+  const { initial, transitions, apply, nextTime, due } = waveEngine(circuit.ics, val, st);
+  let time = -1;
+  function advance(t, changes = {}) {
+    if (!Number.isFinite(t) || t < 0 || t <= time) throw new RangeError('時刻は非負、昇順で指定する');
+    const events = Object.entries(changes).map(([net, v]) => {
+      if (!Object.hasOwn(inputs, net) || (v !== 0 && v !== 1)) throw new RangeError('端子または値が不正: ' + net);
+      return { net, v };
+    });
+    for (let k = nextTime(); k < t; k = nextTime()) apply(due(k), k);
+    apply([...events, ...due(t)], t);
+    time = t;
+    return { ...val };
+  }
+  return { initial, transitions, advance };
+}
+
+// cycles: 立ち上がりごとの入力 { b: [下位, 上位], load_n, rcin, skew, inject, probe }
+//   rcin: 74HC14 の入力（L でリセット）。前の立ち上がりから P/2 で変える
+//   skew: B のビットごとの遅れ ns（{ X2: 0, X1: 10 } など）。途中の一瞬の無効符号を作る
+//   inject: 前の立ち上がりから TIN でレジスタの中身を書き換える（故障の注入）{ 桁: 符号 }
+export function simulate(cycles, P, start = { q: [packDigit(7), packDigit(2)], s: { sync1: 1, run: 1, fault: 1 } }) {
+  if (!Number.isSafeInteger(P) || P <= 0) throw new RangeError('周期は正の整数 ns で指定する');
+  const { settle, ics } = loadUnit(unitCards(2));
+  const fixed = { MIR: 0, INV: 0, CE: 1, K: 0, FREQ2_n: 1, FREQ3_n: 1 };
+  const word = c => Object.fromEntries(c.b.flatMap((d, i) => BITS.map(n => [`B${i}_${n}`, (d >> BIT[n]) & 1])));
+  const st = { 'c0.U1': start.q[0], 'c1.U1': start.q[1], 'm.U2': start.s.sync1 | (start.s.run << 1) | (start.s.fault << 2) };
+  const val = settle({ ...fixed, ...word(cycles[0]), LOAD_n: cycles[0].load_n, RCIN: 1, CLK: 0 }, st);
+  const result = { violations: [], mismatches: [], slack: {}, clearPulses: {}, edges: 0, observations: {} };
+  const { initial, transitions, read, drive, apply, nextTime, due } = waveEngine(ics, val, st);
   // 外部入力の予定
   const ext = [];
   cycles.forEach((c, k) => {
@@ -93,7 +125,7 @@ export function simulate(cycles, P, start = { q: [packDigit(7), packDigit(2)], s
   const edges = [];
   const T = cycles.length * P + Math.max(P / 2, CAPTURE_DELAY);
   for (;;) {
-    const tp = Math.min(...Object.values(pending).map(q => q[0]?.t ?? Infinity)), te = ext[0]?.t ?? Infinity, t = Math.min(tp, te);
+    const tp = nextTime(), te = ext[0]?.t ?? Infinity, t = Math.min(tp, te);
     if (t > T) break;
     const events = [];
     let clock;
@@ -114,8 +146,7 @@ export function simulate(cycles, P, start = { q: [packDigit(7), packDigit(2)], s
         events.push(e);
       }
     }
-    for (const [net, q] of Object.entries(pending)) if (q[0]?.t === t) events.push({ net, v: q.shift().v });
-    apply(events, t);
+    apply([...events, ...due(t)], t);
     if (clock) {
       const c = cycles[clock.cycle], inp = { b: c.b, load_n: c.load_n, por_n: c.rcin ?? 1 };
       const before = unitOut(ref, inp);

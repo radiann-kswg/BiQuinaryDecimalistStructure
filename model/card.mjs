@@ -48,28 +48,38 @@ const MODELS = {
 };
 const SHARED = new Set(['VCC', 'GND', 'CLK']);  // どのカードでも同じ線
 
-// instances: [{ card, name, nets: { カード内のネット名: 全体のネット名 } }]
+// card は登録名、または既知の IC で組んだ利用側の card.json オブジェクト。
 // nets に無いネットは `${name}.${ネット名}` になる（name が空ならそのまま）。VCC・GND・CLK は共通。
 export function loadUnit(instances) {
-  const ics = [], pull = {}, leds = new Set();
+  const ics = [], pull = {}, leds = new Set(), series = [];
   for (const { card, name = '', nets = {} } of instances) {
-    if (!Object.hasOwn(cards, card)) throw new RangeError('Unknown card: ' + card);
+    const components = typeof card === 'string' && Object.hasOwn(cards, card) ? cards[card] : card?.components;
+    if (!Array.isArray(components)) throw new RangeError('Unknown card: ' + card);
     const g = n => nets[n] ?? (SHARED.has(n) || !name ? n : `${name}.${n}`);
-    for (const c of cards[card] ?? []) {
+    for (const c of components) {
       if (c.kind === 'R' || c.kind === 'RN') {  // 電源へつながる抵抗は、駆動元の無いネットのレベルを決める
         const [com, ...rest] = Object.keys(c.pins).sort((a, b) => a - b).map(k => g(c.pins[k]));
+        if (c.kind === 'R') series.push([com, rest[0]]);
         for (const n of rest) for (const [a, b] of [[com, n], [n, com]]) if (a === 'VCC' || a === 'GND') pull[b] = Number(a === 'VCC');
       }
-      if (c.kind === 'LED') for (const n of Object.values(c.pins)) leds.add(g(n));  // LED の枝がつながるネット（負荷の積算に使う）
+      if (c.kind === 'LED') for (const n of Object.values(c.pins)) leds.add(g(n));
       if (!c.part) continue;
       const model = MODELS[c.part];
       if (!model) throw new Error(`${c.ref}: ${c.part} の動作モデルが無い`);
-      const pins = Object.entries(parts[c.part]).map(([num, p]) => ({ ...p, net: c.pins[num] === 'NC' ? null : g(c.pins[num]) }));
+      const pins = Object.entries(parts[c.part]).map(([num, p]) => {
+        if (!c.pins[num]) throw new Error(`${name}.${c.ref}.${num}: ピン結線が無い`);
+        return { ...p, net: c.pins[num] === 'NC' ? null : g(c.pins[num]) };
+      });
       const ck = pins.find(p => p.attr?.includes('clock'));
       if (ck && ck.net !== 'CLK') throw new Error(`${name}${c.ref}: クロック入力が共通クロック CLK でない（${ck.net}）`);
       ics.push({ id: `${name}.${c.ref}`, part: c.part, model, ins: pins.filter(p => p.dir === 'input'),
         outs: pins.filter(p => (p.dir === 'output' || p.dir === 'tri_state') && p.net !== null) });
     }
+  }
+  // 出力 → 抵抗 → LED → GND の吐き出し駆動でも、出力に LED 枝の負荷を数える。
+  const signal = n => n !== 'VCC' && n !== 'GND';
+  for (const [a, b] of series) if (signal(a) && signal(b) && (leds.has(a) || leds.has(b))) {
+    leds.add(a); leds.add(b);
   }
   // 出力が従う入力の順に並べ替える（1 巡で値が落ち着くようにする。帰還があれば settle が検出する）
   const maker = new Map(), order = [], seen = new Set();

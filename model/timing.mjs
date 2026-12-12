@@ -6,8 +6,9 @@ import { loadUnit, showCards, unitCards } from './card.mjs';
 import { DELAY, SEQ, unit } from './propagation.mjs';
 export { DELAY, SEQ, unit } from './propagation.mjs';
 
-export function timing(digits = 2, { loadCorrection = false } = {}) {
-  const { ics } = loadUnit(unitCards(digits));
+// extraCards は出力ラッチなどの追加分。元のユニットと同じネット名で接続する。
+export function timing(digits = 2, { loadCorrection = false, extraCards = [] } = {}) {
+  const { ics, leds } = loadUnit([...unitCards(digits), ...extraCards]);
   const comb = ics.filter(ic => !SEQ[ic.part]), seq = ics.filter(ic => SEQ[ic.part]);
   const fanout = {};
   for (const ic of ics) for (const p of ic.ins) if (p.net && !['VCC', 'GND'].includes(p.net)) (fanout[p.net] ??= []).push(`${ic.id}.${p.name}`);
@@ -16,7 +17,7 @@ export function timing(digits = 2, { loadCorrection = false } = {}) {
   const loads = {};
   for (const ic of ics) for (const p of ic.outs) {
     // 1 入力 10 pF、配線等 10 pF。LED のある出力には別に最大 30 pF を割り当てる。
-    const led = ic.part === '74x138' || ic.part === '74x139' || p.name === '~{3Q}' && ic.part === '74x175';
+    const led = leds.has(p.net);
     const pf = 10 * (fanout[p.net]?.length ?? 0) + 10 + (led ? 30 : 0);
     const limit = ic.part === '74x173' ? 150 : 50;
     if (loadCorrection && pf > limit) throw new RangeError(`${p.net}: ${pf} pF > ${limit} pF（${ic.part}）`);
@@ -43,7 +44,7 @@ export function timing(digits = 2, { loadCorrection = false } = {}) {
     const sinks = seq.flatMap(ic => ic.ins.filter(p => at[p.net] !== undefined && !/CLR|CK/.test(p.name))
       .map(p => ({ pin: `${ic.id}.${p.name}`, net: p.net, need: at[p.net] + SEQ[ic.part].setup(p.name) })));
     sinks.sort((a, b) => b.need - a.need);
-    return { worst: sinks[0], trace: trace(sinks[0].net), sinks };
+    return { worst: sinks[0], trace: trace(sinks[0].net), sinks, at };
   };
   return { reg: run('reg'), ext: run('ext'), fanout, external, loads };
 }

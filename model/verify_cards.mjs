@@ -1,5 +1,7 @@
 // カード単位の照合。hw/cards/<card>/card.json の結線を IC の動作モデルでつないで評価し（card.mjs）、
 // ゲート単位のモデル（gates.mjs）と全状態・全入力で比べる。
+import { cardWave } from './wave.mjs';
+import { showTiming, timing } from './timing.mjs';
 import assert from 'node:assert/strict';
 import { loadCard, loadUnit, showCards, unitCards } from './card.mjs';
 import { cellOut, commonOut, commonStep, digitSlice, hc173, linesOk, showOut, unitOut, unitStep } from './gates.mjs';
@@ -145,6 +147,42 @@ export function verifyCards() {
       n++;
     }
   }
+  // 配線図どおりの遅延で、表示許可と桁の同時切替・片桁故障・復帰を両構成で照合する。
+  for (const check of [false, true]) {
+    const circuit = loadUnit(showCards(2, { check }));
+    const pins = (lo, hi, valid) => ({ ...codeIn('O0_', lo), ...codeIn('O1_', hi), VALID: valid });
+    const wave = cardWave(circuit, pins(0, 0, 0));
+    const { settle, loads } = showTiming(2, { check });
+    assert.equal(loads.P0_LX_WOOD_n.pf, check ? 40 : 20);
+    assert.deepEqual([settle.derr.ns, settle.lamps.ns], check ? [257, 295] : [113, 151]);
+    let t = 0;
+    for (const [lo, hi, valid] of [[11, 8, 1], [4, 9, 1], [0, 5, 1], [0, 5, 0], [0, 0, 1]]) {
+      const input = pins(lo, hi, valid);
+      wave.advance(t, input);
+      const flags = wave.advance(t + settle.derr.ns);
+      const final = wave.advance(t + settle.lamps.ns);
+      const expected = circuit.settle(input);
+      for (const side of [0, 1]) {
+        assert.equal(flags[`DERR${side}_n`], expected[`DERR${side}_n`]);
+        assert.equal(lamps(final, `G${side}_`), lamps(expected, `G${side}_`));
+      }
+      t += 400;
+    }
+    assert.throws(() => wave.advance(0), RangeError);
+    assert.throws(() => wave.advance(t, { SH0_n: 0 }), RangeError);
+    // 未出力のラッチが無効なまま初回の正常値と VALID が同時に届くと、整定前は DERR_n が一時的に L。
+    const first = cardWave(circuit, pins(5, 0, 0));
+    first.advance(0, pins(0, 0, 1));
+    const stable = first.advance(settle.lamps.ns);
+    assert.deepEqual(first.transitions.DERR0_n, [{ t: 44, v: 0 }, { t: check ? 237 : 113, v: 1 }]);
+    assert.deepEqual([lamps(stable, 'G0_'), lamps(stable, 'G1_')], [LAMP[0], LAMP[0]]);
+  }
+  // 外付け入力で WINH の負荷が 50 pF を超えれば、積算で検出する。
+  const extra = { components: [{ ref: 'U1', part: '74x32', pins: {
+    1: 'WINH', 2: 'WINH', 3: 'Y', 4: 'GND', 5: 'GND', 6: 'NC', 7: 'GND',
+    8: 'NC', 9: 'GND', 10: 'GND', 11: 'NC', 12: 'GND', 13: 'GND', 14: 'VCC',
+  } }] };
+  assert.throws(() => timing(2, { loadCorrection: true, extraCards: [{ card: extra }] }), /WINH: 60 pF/);
   { // 二桁（check 付き、SH_n をたすきにつなぐ）: 出力ラッチの全 256 値 × VALID
     const { settle } = loadUnit(showCards(2));
     const show = (c0, c1, valid) => { n++; return settle({ ...codeIn('O0_', c0), ...codeIn('O1_', c1), VALID: valid }); };
@@ -179,5 +217,5 @@ export function verifyCards() {
     assert.deepEqual(run({ 'k1.LX_METAL_n': 1 }), [DARK, DARK, 1, 0], '五行の線が 1 本も L でない');
     assert.deepEqual(run({ 'k1.LX_METAL_n': 1 }, 0), [DARK, DARK, 1, 1], '同じ故障でも VALID = 0 なら異常を出さない');
   }
-  return `${n} card-level cases (digit, cell, common, check, show, one- and two-digit units, display run-through)`;
+  return `${n} card-level cases (digit, cell, common, check, show, one- and two-digit units, display run-through), show waveforms with and without check`;
 }
