@@ -1,8 +1,8 @@
 // カード単位の照合。hw/cards/<card>/card.json の結線を IC の動作モデルでつないで評価し（card.mjs）、
 // ゲート単位のモデル（gates.mjs）と全状態・全入力で比べる。
 import assert from 'node:assert/strict';
-import { loadCard, loadUnit, unitCards } from './card.mjs';
-import { cellOut, commonOut, commonStep, digitSlice, hc173, linesOk, unitOut, unitStep } from './gates.mjs';
+import { loadCard, loadUnit, showCards, unitCards } from './card.mjs';
+import { cellOut, commonOut, commonStep, digitSlice, hc173, linesOk, showOut, unitOut, unitStep } from './gates.mjs';
 
 const bit = (v, i) => (v >> i) & 1;
 const code = (net, p) => (net[`${p}Y`] << 3) | (net[`${p}X2`] << 2) | (net[`${p}X1`] << 1) | net[`${p}X0`];
@@ -117,5 +117,67 @@ export function verifyCards() {
     assert.deepEqual(registers(), [2, 1], 'E3 で二桁を書き込む');
     assert.equal(fromFF(st['m.U2']).fault, 0);
   }
-  return `${n} card-level cases (digit, cell, common, check, one- and two-digit units)`;
+  // 表示段（show）。灯の並びは月令配当。期待値は gates.mjs の置換を通さず、十進の値ごとの固定の表で持つ
+  const GL = ['GL_WOOD_n', 'GL_FIRE_n', 'GL_EARTH_n', 'GL_METAL_n', 'GL_WATER_n', 'GL_MOON_n', 'GL_SUN_n'];
+  const lamps = (net, p = '') => GL.reduce((r, l, i) => r | (net[p + l] << i), 0);
+  const LAMP = [0x5b, 0x4f, 0x5d, 0x5e, 0x57, 0x3b, 0x2f, 0x3d, 0x3e, 0x37], DARK = 0x7f;  // 0〜9。bit6 日・bit5 月・bit4..0 水金土火木、L で点灯
+  const dec = c => (c >> 3) * 5 + (c & 7), legal = c => (c & 7) <= 4;
+  { // show 単体: 符号 16 × VALID × LOK × SHX_n の全 128 通り
+    const { settle } = loadCard('show');
+    for (let i = 0; i < 128; i++) {
+      const c = i & 15, [valid, lok, shx_n] = [4, 5, 6].map(k => bit(i, k));
+      const net = settle({ ...codeIn('S_', c), VALID: valid, LOK: lok, SHX_n: shx_n });
+      const g = showOut({ code: c, valid, lok, shx_n });
+      assert.deepEqual([lines(net), net.AOK, net.SH_n, net.DERR_n, lamps(net)], [g.rx_n, g.aok, g.sh_n, g.derr_n, g.lamps_n]);
+      assert.equal(lamps(net), valid && lok && !shx_n ? (legal(c) ? LAMP[dec(c)] : DARK) : DARK);  // 灯は固定の表と比べる
+      assert.equal(net.AOK, Number(legal(c)));
+      n++;
+    }
+    const open = settle({ ...codeIn('S_', 0), VALID: 1, LOK: 1 });  // SHX_n が外れたら、プルアップで消灯
+    assert.equal(lamps(open), DARK);
+    n++;
+  }
+  for (const check of [false, true]) { // 一桁: check なし（AOK を LOK へ）と check 付き。符号 16 × VALID
+    const { settle } = loadUnit(showCards(1, { check }));
+    for (let i = 0; i < 32; i++) {
+      const c = i & 15, valid = bit(i, 4), net = settle({ ...codeIn('O0_', c), VALID: valid, SHX_n: 0 });
+      assert.deepEqual([lamps(net, 'G0_'), net.DERR0_n], [valid && legal(c) ? LAMP[dec(c)] : DARK, Number(!(valid && !legal(c)))]);
+      n++;
+    }
+  }
+  { // 二桁（check 付き、SH_n をたすきにつなぐ）: 出力ラッチの全 256 値 × VALID
+    const { settle } = loadUnit(showCards(2));
+    const show = (c0, c1, valid) => { n++; return settle({ ...codeIn('O0_', c0), ...codeIn('O1_', c1), VALID: valid }); };
+    for (let i = 0; i < 512; i++) {
+      const c = [i & 15, (i >> 4) & 15], valid = bit(i, 8), ok = c.map(legal), on = valid && ok[0] && ok[1], net = show(c[0], c[1], valid);
+      assert.deepEqual([lamps(net, 'G0_'), lamps(net, 'G1_'), net.DERR0_n, net.DERR1_n],
+        [on ? LAMP[dec(c[0])] : DARK, on ? LAMP[dec(c[1])] : DARK, Number(!(valid && !ok[0])), Number(!(valid && !ok[1]))]);
+    }
+    // 通し: 電源投入の直後（ラッチは不定、VALID = 0）→ 初回の出力 → 異常 → リセット → 出し直し
+    const seq = [
+      [0b0111, 0b1110, 0, DARK, DARK, 1, 1, '消灯（ラッチの中身が無効な符号でも灯も異常の表示も出ない）'],
+      [0b1011, 0b1000, 1, 0x3e, 0x3b, 1, 1, '初回の出力 58（下位 8 = 日・木、上位 5 = 日・土）'],
+      [0b1011, 0b0101, 1, DARK, DARK, 1, 0, '上位の符号が無効: 両方の桁を消し、上位の桁だけ異常を出す'],
+      [0b1011, 0b0101, 0, DARK, DARK, 1, 1, 'リセット（VALID = 0）: 異常の表示も消える'],
+      [0b0000, 0b0000, 1, 0x5b, 0x5b, 1, 1, '出し直し 00（月・土）'],
+    ];
+    for (const [c0, c1, valid, l0, l1, e0, e1, what] of seq) {
+      const net = show(c0, c1, valid);
+      assert.deepEqual([lamps(net, 'G0_'), lamps(net, 'G1_'), net.DERR0_n, net.DERR1_n], [l0, l1, e0, e1], what);
+    }
+  }
+  { // 2+5 線の故障: check の入力を表示段の線から切り離して、check が見る線だけを変える（断線・固着の代わり）
+    const cards = showCards(2).map(x => (x.name === 'k1' ? { ...x, nets: { LFREQ_n: 'LOK1' } } : x));
+    const { settle } = loadUnit(cards);
+    const good = { 'k1.LX_WOOD_n': 1, 'k1.LX_FIRE_n': 1, 'k1.LX_EARTH_n': 1, 'k1.LX_METAL_n': 0, 'k1.LX_WATER_n': 1, 'k1.LY_MOON_n': 1, 'k1.LY_SUN_n': 0 };  // 上位 8
+    const inp = { ...codeIn('O0_', 0b1000), ...codeIn('O1_', 0b1011), VALID: 1 };
+    const run = (fault, valid = 1) => { n++; const net = settle({ ...inp, ...good, ...fault, VALID: valid }); return [lamps(net, 'G0_'), lamps(net, 'G1_'), net.DERR0_n, net.DERR1_n]; };
+    assert.deepEqual(run({}), [0x3b, 0x3e, 1, 1], '85 を表示');
+    assert.deepEqual(run({ 'k1.LY_SUN_n': 1 }), [DARK, DARK, 1, 0], '陰陽の線が 2 本とも H（断線）');
+    assert.deepEqual(run({ 'k1.LY_MOON_n': 0 }), [DARK, DARK, 1, 0], '陰陽の線が 2 本とも L');
+    assert.deepEqual(run({ 'k1.LX_WOOD_n': 0 }), [DARK, DARK, 1, 0], '五行の線が 2 本 L');
+    assert.deepEqual(run({ 'k1.LX_METAL_n': 1 }), [DARK, DARK, 1, 0], '五行の線が 1 本も L でない');
+    assert.deepEqual(run({ 'k1.LX_METAL_n': 1 }, 0), [DARK, DARK, 1, 1], '同じ故障でも VALID = 0 なら異常を出さない');
+  }
+  return `${n} card-level cases (digit, cell, common, check, show, one- and two-digit units, display run-through)`;
 }

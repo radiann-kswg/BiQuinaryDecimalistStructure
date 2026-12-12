@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { DELAY, SEQ, unit } from '../model/propagation.mjs';
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
-const cards = Object.fromEntries(['digit', 'cell', 'common', 'check'].map(id =>
+const cards = Object.fromEntries(['digit', 'cell', 'common', 'check', 'show'].map(id =>
   [id, read(`../hw/cards/${id}/card.json`).components]));
 const parts = Object.fromEntries(readdirSync(new URL('../hw/pinspec/', import.meta.url)).sort()
   .filter(file => file.endsWith('.json')).map(file => [file.slice(0, -5), read(`../hw/pinspec/${file}`).pins]));

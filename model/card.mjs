@@ -32,6 +32,8 @@ const MODELS = {
     const k = v['~{EI}'] ? -1 : [7, 6, 5, 4, 3, 2, 1, 0].find(i => !v[`~{${i}}`]) ?? -1;
     return { ...bits(k < 0 ? 0 : k, ['~{A0}', '~{A1}', '~{A2}'], 1), '~{GS}': Number(k < 0), '~{EO}': Number(v['~{EI}'] || k >= 0) };
   } },
+  // 3 ステートの出力は、Hi-Z のとき 1 として扱う（このカード群では LED の陰極だけを引くので、Hi-Z は消灯）
+  '74x541': { out: v => Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(i => [`Y${i}`, v['~{OE1}'] | v['~{OE2}'] | v[`A${i}`]])) },
   '74x688': { out: v => ({ '~{P=Q}': Number(v['~{OE}'] || [0, 1, 2, 3, 4, 5, 6, 7].some(i => v[`P${i}`] !== v[`Q${i}`])) }) },
   '74x173': {  // 出力制御 M・N は L 固定の使い方だけを扱う
     out: (v, q) => { if (v['~{M}'] | v['~{N}']) throw new Error('74x173: M・N が L でない'); return bits(q, Q4); },
@@ -49,7 +51,7 @@ const SHARED = new Set(['VCC', 'GND', 'CLK']);  // どのカードでも同じ�
 // instances: [{ card, name, nets: { カード内のネット名: 全体のネット名 } }]
 // nets に無いネットは `${name}.${ネット名}` になる（name が空ならそのまま）。VCC・GND・CLK は共通。
 export function loadUnit(instances) {
-  const ics = [], pull = {};
+  const ics = [], pull = {}, leds = new Set();
   for (const { card, name = '', nets = {} } of instances) {
     if (!Object.hasOwn(cards, card)) throw new RangeError('Unknown card: ' + card);
     const g = n => nets[n] ?? (SHARED.has(n) || !name ? n : `${name}.${n}`);
@@ -58,6 +60,7 @@ export function loadUnit(instances) {
         const [com, ...rest] = Object.keys(c.pins).sort((a, b) => a - b).map(k => g(c.pins[k]));
         for (const n of rest) for (const [a, b] of [[com, n], [n, com]]) if (a === 'VCC' || a === 'GND') pull[b] = Number(a === 'VCC');
       }
+      if (c.kind === 'LED') for (const n of Object.values(c.pins)) leds.add(g(n));  // LED の枝がつながるネット（負荷の積算に使う）
       if (!c.part) continue;
       const model = MODELS[c.part];
       if (!model) throw new Error(`${c.ref}: ${c.part} の動作モデルが無い`);
@@ -114,9 +117,26 @@ export function loadUnit(instances) {
     settle(inputs, state);  // 立ち上がりのあとも非同期クリアが効いている IC を 0 にする
     return net;
   }
-  return { settle, tick, ics };
+  return { settle, tick, ics, leds };
 }
 export const loadCard = card => loadUnit([{ card }]);
+
+// 表示段（show）を桁の数だけ足すときのつなぎ方。unitCards とは別のカード群で、外の出力ラッチの符号 Oi_Y… と VALID を受ける。
+// 桁 i のネットは Oi_Y（表示する符号）、Pi_LX_WOOD_n（置換の前の 2+5 線）、Gi_GL_EARTH_n（灯）、SHi_n、DERRi_n、LOKi。
+// check: true で桁ごとに check を付け、その LFREQ_n を LOKi へ入れる。false では AOK を LOKi へつなぐ。
+// 二桁では SH_n と SHX_n をたすきにつなぐ。一桁では SHX_n を外から L にする（三桁以上は未設計）
+export const GLAMPS = ['GL_MOON_n', 'GL_SUN_n', 'GL_WOOD_n', 'GL_FIRE_n', 'GL_EARTH_n', 'GL_METAL_n', 'GL_WATER_n'];
+export function showCards(digits, { check = true } = {}) {
+  if (digits !== 1 && digits !== 2) throw new RangeError('showCards: 1 or 2 digits');
+  return Array.from({ length: digits }, (_, i) => [
+    { card: 'show', name: `s${i}`, nets: {
+      ...Object.fromEntries(BITS.map(b => [`S_${b}`, `O${i}_${b}`])),
+      ...Object.fromEntries(LINES.map(l => [l, `P${i}_${l}`])), ...Object.fromEntries(GLAMPS.map(l => [l, `G${i}_${l}`])),
+      VALID: 'VALID', SH_n: `SH${i}_n`, SHX_n: digits === 2 ? `SH${1 - i}_n` : 'SHX_n', DERR_n: `DERR${i}_n`,
+      [check ? 'LOK' : 'AOK']: `LOK${i}`, ...(check ? {} : { LOK: `LOK${i}` }) } },
+    ...(check ? [{ card: 'check', name: `k${i}`, nets: { ...Object.fromEntries(LINES.map(l => [l, `P${i}_${l}`])), LFREQ_n: `LOK${i}` } }] : []),
+  ]).flat();
+}
 
 // n 桁の一桁ユニット（digit・cell を桁の数だけ、common を 1 枚）のつなぎ方。
 // 桁 i のネットは Qi_Y（レジスタ）、Ri_Y（結果）、Bi_Y（外から入る B）、Ci（桁上げ）、Li_LX_WOOD_n（2+5 線）など

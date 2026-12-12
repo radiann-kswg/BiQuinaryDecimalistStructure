@@ -250,6 +250,18 @@ namespace RadianN.BiQuinary
             return GetsureiLines(DisplayLines(code));
         }
 
+        /// <summary>Display stage (card "show"): lines before the permutation, self check, blanking and lamps.</summary>
+        /// <param name="lok">Line check result (1 = ok). Pass a negative value to use the card's own AOK.</param>
+        public static (int RxN, int Aok, int ShN, int DerrN, int LampsN) ShowOut(int code, int valid, int lok = -1, int shxN = 0)
+        {
+            int ainv = Nor(Nor(Bit(code, 2), Bit(code, 2)), Nor(Bit(code, 1), Bit(code, 0)));
+            int aok = Nor(ainv, ainv);
+            int rxN = ((Hc139(Bit(code, 3), ainv) & 3) << 5) | (Hc138(code & 7, 1, 0, 0) & 31);
+            int select = Hc139((valid & 1) | (((lok < 0 ? aok : lok) & 1) << 1), 0);
+            int shN = Bit(select, 3), derrN = Bit(select, 1);
+            return (rxN, aok, shN, derrN, (shN | shxN) != 0 ? 0x7F : GetsureiLines(rxN));
+        }
+
         public static int Hc173(int q, int d, int g1N, int g2N, int clr) =>
             clr == 1 ? 0 : (g1N | g2N) == 1 ? q : d & 15;
 

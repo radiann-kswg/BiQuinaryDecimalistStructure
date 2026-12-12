@@ -292,6 +292,9 @@ namespace RadianN.BiQuinary
                     output["~{GS}"] = encoded.GroupSelectN;
                     output["~{EO}"] = encoded.EnableOutN;
                     break;
+                case "74x541":  // Hi-Z is read as 1: these cards only sink LED cathodes, so Hi-Z means the lamp is off
+                    for (int i = 1; i <= 8; i++) output["Y" + i] = v["~{OE1}"] | v["~{OE2}"] | v["A" + i];
+                    break;
                 case "74x688":
                     output["~{P=Q}"] = Gates.Hc688(Word(v, ComparedP), Word(v, ComparedQ), v["~{OE}"]);
                     break;

@@ -85,6 +85,20 @@ export function getsureiDisplayLines(code) {
   return getsureiLines(displayLines(code));
 }
 
+// 表示段（show カード）。code は外の出力ラッチが持つ符号（4 ビット）、valid はその有効フラグ。
+// lok は「受けた 2+5 線は正常」（check カードの LFREQ_n か、このカードの aok）。省くと aok をつないだ構成。
+// shx_n はもう一方の桁の sh_n（一桁だけなら 0）。
+// rx_n は置換の前の 2+5 線（cell と同じ並び。灯はつながない）、lamps_n は灯（月令の並び。L で点灯、消灯は 0x7F）
+export function showOut({ code, valid, lok, shx_n = 0 }) {
+  const ainv = nor(nor(bit(code, 2), bit(code, 2)), nor(bit(code, 1), bit(code, 0)));  // 74HC02 ×3
+  const aok = nor(ainv, ainv);                                                         // 74HC02 ×1
+  const rx_n = ((hc139(bit(code, 3), ainv) & 3) << 5) | (hc138(code & 7, 1, 0, 0) & 31);
+  const sel = hc139((valid & 1) | (((lok ?? aok) & 1) << 1), 0);  // 74HC139 のもう片側: 選択 A = VALID、B = LOK
+  const sh_n = bit(sel, 3), derr_n = bit(sel, 1);
+  // 74HC541: OE1_n = SH_n、OE2_n = SHX_n。Hi-Z の出力は灯が消えるので 1 として扱う。出力から灯への配線が月令の置換
+  return { rx_n, aok, sh_n, derr_n, lamps_n: sh_n | shx_n ? 0x7f : getsureiLines(rx_n) };
+}
+
 // 74HC173: クロックの立ち上がり 1 回ぶんの次の Q。出力制御 M・N は L 固定として省く
 export const hc173 = (q, d, g1_n, g2_n, clr) => (clr ? 0 : g1_n | g2_n ? q : d & 15);
 

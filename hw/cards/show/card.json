@@ -1,0 +1,409 @@
+{
+ "card": "show",
+ "title": "表示段（一桁ぶんの月令配当の灯。設置は任意）",
+ "roles": [
+  "SHOW"
+ ],
+ "status": "draft",
+ "notes": [
+  "結線の正本は docs/ELECTRICAL.md の 4 章「月令配当の表示」。式を変えるときは model/gates.mjs の showOut も同じ結線に直す。",
+  "任意のカード。表示する値と有効フラグ VALID を保持する出力ラッチは、このカードの外（使う側）に置く。",
+  "復号器（U1・U2）の出力 LX_*_n・LY_*_n は置換の前の 2+5 線で、名前と並びは cell カードと同じ。灯をつながないので、負荷は入力だけになる。check カードを付けるときはこの 7 本を渡す。",
+  "月令の置換は U4 の出力から灯への配線で行う（余り X の 0〜4 を土・水・火・木・金の灯へ）。線の検査では置換の誤りを見つけられないので、点灯位置を docs/ELECTRICAL.md の固定の期待値と照合する。",
+  "灯が点くのは VALID が H、LOK が H、SHX_n が L のときだけ。二桁では SH_n と SHX_n をたすきにつなぎ、どちらかの桁が異常なら両方の桁を消す。三桁以上は外で論理和にまとめる（その回路は未設計）。",
+  "DERR_n は表示だけの異常。VALID が L の間は出ないので、空の表示を理由に止まることはない。common カードの FREQ*_n へ入れるかどうかは使う側が決める。",
+  "LED の抵抗値は VF の低い色（赤・黄・緑）で 1 kΩ、高い色（白・青）で 680 Ω（docs/ELECTRICAL.md 5 章）。金（白）と水（青）を 680 Ω、ほかを 1 kΩ としている。月・日の色は未定で 1 kΩ は仮の値。",
+  "使わないゲートと入力は VCC か GND へつなぐ（74HC の入力は開放にしない）。",
+  "カードコネクタは暫定（2.54 mm ピッチの 2 × 11 ピンヘッダを想定）。基板の形を決めるときに確定する。",
+  "model/verify.mjs が、この card.json の結線を IC の動作モデルでつないで評価し、ゲート単位のモデルと全入力で照合する。"
+ ],
+ "connector": {
+  "ref": "J1",
+  "note": "暫定 2 × 11（22 極）。VCC 2・GND 2",
+  "signals": [
+   "VCC",
+   "GND",
+   "S_Y",
+   "S_X2",
+   "S_X1",
+   "S_X0",
+   "VALID",
+   "LOK",
+   "SHX_n",
+   "SH_n",
+   "DERR_n",
+   "AOK",
+   "LY_MOON_n",
+   "LY_SUN_n",
+   "LX_WOOD_n",
+   "LX_FIRE_n",
+   "LX_EARTH_n",
+   "LX_METAL_n",
+   "LX_WATER_n",
+   "GND",
+   "VCC"
+  ]
+ },
+ "nets": {
+  "S_Y": "表示する値の陰陽（外の出力ラッチから）。入力",
+  "S_X0..2": "表示する値の余り X（外の出力ラッチから）。入力",
+  "VALID": "H で表示が有効（出力ラッチの有効フラグ）。L の間は灯を消し、表示の異常も出さない。入力",
+  "LOK": "H で「受けた 2+5 線は正常」。check カードを付けるならその LFREQ_n、付けないなら AOK をつなぐ。入力",
+  "SHX_n": "もう一方の桁の SH_n。H で、この桁の灯も消す。10 kΩ で VCC へ引いてあり、開放では灯が消える。一桁だけなら GND へ。入力",
+  "SH_n": "L で、この桁の灯を点けてよい（VALID かつ LOK）。10 kΩ で VCC へ引いてある。出力",
+  "DERR_n": "L で表示の異常（VALID なのに LOK が L）。クロックで取り込む先にだけ使う。出力",
+  "AOK": "受けた符号が有効（X が 4 以下）のとき H。check カードを付けない構成で LOK へつなぐ。出力",
+  "NX2": "S_X2 の反転",
+  "N10": "nor(S_X1, S_X0)",
+  "AINV": "受けた符号が無効（X が 5 以上）のとき H。陰陽の復号も止める",
+  "LY_MOON_n": "月の線（置換の前）。L で能動。灯は直結しない。check カードへ。出力",
+  "LY_SUN_n": "日の線（置換の前）。L で能動。灯は直結しない。check カードへ。出力",
+  "LX_WOOD_n": "余り X = 0 の線（置換の前。現行方式の名前では木）。L で能動。灯は直結しない。check カードへ。出力",
+  "LX_FIRE_n": "余り X = 1 の線（置換の前。現行方式の名前では火）。L で能動。灯は直結しない。check カードへ。出力",
+  "LX_EARTH_n": "余り X = 2 の線（置換の前。現行方式の名前では土）。L で能動。灯は直結しない。check カードへ。出力",
+  "LX_METAL_n": "余り X = 3 の線（置換の前。現行方式の名前では金）。L で能動。灯は直結しない。check カードへ。出力",
+  "LX_WATER_n": "余り X = 4 の線（置換の前。現行方式の名前では水）。L で能動。灯は直結しない。check カードへ。出力",
+  "GL_MOON_n": "月の灯の陰極。L で点灯、Hi-Z で消灯。LY_MOON_n を通した出力",
+  "GL_SUN_n": "日の灯の陰極。L で点灯、Hi-Z で消灯。LY_SUN_n を通した出力",
+  "GL_WOOD_n": "木の灯の陰極。L で点灯、Hi-Z で消灯。LX_METAL_n を通した出力（月令の置換）",
+  "GL_FIRE_n": "火の灯の陰極。L で点灯、Hi-Z で消灯。LX_EARTH_n を通した出力（月令の置換）",
+  "GL_EARTH_n": "土の灯の陰極。L で点灯、Hi-Z で消灯。LX_WOOD_n を通した出力（月令の置換）",
+  "GL_METAL_n": "金の灯の陰極。L で点灯、Hi-Z で消灯。LX_WATER_n を通した出力（月令の置換）",
+  "GL_WATER_n": "水の灯の陰極。L で点灯、Hi-Z で消灯。LX_FIRE_n を通した出力（月令の置換）",
+  "GA_MOON": "月の灯のアノード（抵抗の先）",
+  "GA_SUN": "日の灯のアノード（抵抗の先）",
+  "GA_WOOD": "木の灯のアノード（抵抗の先）",
+  "GA_FIRE": "火の灯のアノード（抵抗の先）",
+  "GA_EARTH": "土の灯のアノード（抵抗の先）",
+  "GA_METAL": "金の灯のアノード（抵抗の先）",
+  "GA_WATER": "水の灯のアノード（抵抗の先）"
+ },
+ "components": [
+  {
+   "ref": "U1",
+   "part": "74x138",
+   "device": "SN74HC138N",
+   "role": "五行の復号（Y0_n〜Y4_n = 余り X の 0〜4。灯は直結しない）",
+   "pins": {
+    "1": "S_X0",
+    "2": "S_X1",
+    "3": "S_X2",
+    "4": "GND",
+    "5": "GND",
+    "6": "VCC",
+    "7": "NC",
+    "8": "GND",
+    "9": "NC",
+    "10": "NC",
+    "11": "LX_WATER_n",
+    "12": "LX_METAL_n",
+    "13": "LX_EARTH_n",
+    "14": "LX_FIRE_n",
+    "15": "LX_WOOD_n",
+    "16": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc138.pdf",
+   "nc": {
+    "7": "X が 7 は無効符号。線を出さない",
+    "9": "X が 6 は無効符号。線を出さない",
+    "10": "X が 5 は無効符号。線を出さない"
+   }
+  },
+  {
+   "ref": "U2",
+   "part": "74x139",
+   "device": "SN74HC139N",
+   "role": "片側は陰陽の復号（AINV で止める）。もう片側は灯の許可 SH_n と表示の異常 DERR_n（選択 A = VALID、B = LOK）",
+   "pins": {
+    "1": "AINV",
+    "2": "S_Y",
+    "3": "GND",
+    "4": "LY_MOON_n",
+    "5": "LY_SUN_n",
+    "6": "NC",
+    "7": "NC",
+    "8": "GND",
+    "9": "SH_n",
+    "10": "NC",
+    "11": "DERR_n",
+    "12": "NC",
+    "13": "LOK",
+    "14": "VALID",
+    "15": "GND",
+    "16": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc139.pdf",
+   "nc": {
+    "6": "選択 B を L に固定しているので出ない",
+    "7": "選択 B を L に固定しているので出ない",
+    "10": "VALID が L で LOK が H の状態（空で、受けた線は正常）。使わない",
+    "12": "VALID も LOK も L の状態（空で、受けた線は異常）。使わない"
+   }
+  },
+  {
+   "ref": "U3",
+   "part": "74x02",
+   "device": "SN74HC02N",
+   "role": "受けた符号の無効の検出（NX2・N10・AINV）と、その反転 AOK",
+   "pins": {
+    "1": "NX2",
+    "2": "S_X2",
+    "3": "S_X2",
+    "4": "N10",
+    "5": "S_X1",
+    "6": "S_X0",
+    "7": "GND",
+    "8": "NX2",
+    "9": "N10",
+    "10": "AINV",
+    "11": "AINV",
+    "12": "AINV",
+    "13": "AOK",
+    "14": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc02.pdf"
+  },
+  {
+   "ref": "U4",
+   "part": "74x541",
+   "device": "SN74HC541N",
+   "role": "灯の駆動（1 出力に LED 1 枝）。SH_n か SHX_n が H で全出力が Hi-Z になり、灯が消える。出力から灯への配線が月令の並びへの置換",
+   "pins": {
+    "1": "SH_n",
+    "2": "LX_WOOD_n",
+    "3": "LX_FIRE_n",
+    "4": "LX_EARTH_n",
+    "5": "LX_METAL_n",
+    "6": "LX_WATER_n",
+    "7": "LY_MOON_n",
+    "8": "LY_SUN_n",
+    "9": "VCC",
+    "10": "GND",
+    "11": "NC",
+    "12": "GL_SUN_n",
+    "13": "GL_MOON_n",
+    "14": "GL_METAL_n",
+    "15": "GL_WOOD_n",
+    "16": "GL_FIRE_n",
+    "17": "GL_WATER_n",
+    "18": "GL_EARTH_n",
+    "19": "SHX_n",
+    "20": "VCC"
+   },
+   "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc541.pdf",
+   "nc": {
+    "11": "8 回路めは使わない（入力 A8 は VCC へ）"
+   }
+  },
+  {
+   "ref": "R1",
+   "kind": "R",
+   "value": "1k",
+   "role": "月の灯の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "GA_MOON"
+   }
+  },
+  {
+   "ref": "R2",
+   "kind": "R",
+   "value": "1k",
+   "role": "日の灯の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "GA_SUN"
+   }
+  },
+  {
+   "ref": "R3",
+   "kind": "R",
+   "value": "1k",
+   "role": "木の灯の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "GA_WOOD"
+   }
+  },
+  {
+   "ref": "R4",
+   "kind": "R",
+   "value": "1k",
+   "role": "火の灯の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "GA_FIRE"
+   }
+  },
+  {
+   "ref": "R5",
+   "kind": "R",
+   "value": "1k",
+   "role": "土の灯の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "GA_EARTH"
+   }
+  },
+  {
+   "ref": "R6",
+   "kind": "R",
+   "value": "680",
+   "role": "金の灯の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "GA_METAL"
+   }
+  },
+  {
+   "ref": "R7",
+   "kind": "R",
+   "value": "680",
+   "role": "水の灯の電流制限",
+   "pins": {
+    "1": "VCC",
+    "2": "GA_WATER"
+   }
+  },
+  {
+   "ref": "R8",
+   "kind": "R",
+   "value": "10k",
+   "role": "SH_n を VCC へ引く（電源の立ち上がりの間、灯の駆動を Hi-Z に保つ。SN74HC541 の資料 8.1 の指示）",
+   "pins": {
+    "1": "VCC",
+    "2": "SH_n"
+   }
+  },
+  {
+   "ref": "R9",
+   "kind": "R",
+   "value": "10k",
+   "role": "SHX_n を VCC へ引く（線が外れたら灯を消す）",
+   "pins": {
+    "1": "VCC",
+    "2": "SHX_n"
+   }
+  },
+  {
+   "ref": "D1",
+   "kind": "LED",
+   "value": "月",
+   "role": "月の灯（月令の行）",
+   "pins": {
+    "1": "GA_MOON",
+    "2": "GL_MOON_n"
+   }
+  },
+  {
+   "ref": "D2",
+   "kind": "LED",
+   "value": "日",
+   "role": "日の灯（月令の行）",
+   "pins": {
+    "1": "GA_SUN",
+    "2": "GL_SUN_n"
+   }
+  },
+  {
+   "ref": "D3",
+   "kind": "LED",
+   "value": "木",
+   "role": "木の灯（月令の行）",
+   "pins": {
+    "1": "GA_WOOD",
+    "2": "GL_WOOD_n"
+   }
+  },
+  {
+   "ref": "D4",
+   "kind": "LED",
+   "value": "火",
+   "role": "火の灯（月令の行）",
+   "pins": {
+    "1": "GA_FIRE",
+    "2": "GL_FIRE_n"
+   }
+  },
+  {
+   "ref": "D5",
+   "kind": "LED",
+   "value": "土",
+   "role": "土の灯（月令の行）",
+   "pins": {
+    "1": "GA_EARTH",
+    "2": "GL_EARTH_n"
+   }
+  },
+  {
+   "ref": "D6",
+   "kind": "LED",
+   "value": "金",
+   "role": "金の灯（月令の行）",
+   "pins": {
+    "1": "GA_METAL",
+    "2": "GL_METAL_n"
+   }
+  },
+  {
+   "ref": "D7",
+   "kind": "LED",
+   "value": "水",
+   "role": "水の灯（月令の行）",
+   "pins": {
+    "1": "GA_WATER",
+    "2": "GL_WATER_n"
+   }
+  },
+  {
+   "ref": "C1",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U1 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C2",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U2 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C3",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U3 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C4",
+   "kind": "C",
+   "value": "0.1u",
+   "role": "U4 のパスコン（VCC ピンの近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  },
+  {
+   "ref": "C5",
+   "kind": "CP",
+   "value": "47u/16V",
+   "role": "カードの電源の平滑（接続口の近く）",
+   "pins": {
+    "1": "VCC",
+    "2": "GND"
+   }
+  }
+ ]
+}

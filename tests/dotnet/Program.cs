@@ -193,4 +193,23 @@ foreach (var f in new Func<int, int>[] { Gates.GetsureiLines, Gates.GetsureiLine
 foreach (int code in new[] { 5, 6, 7, 13, 14, 15, 16, -1 }) Rejects(Gates.GetsureiDisplayLines, code, "display code");
 if (ten.Select(d => Gates.GetsureiLines(Gates.GetsureiDisplayLines(P(d)))).SequenceEqual(negative)) throw new Exception("Double permutation not detected");
 getsurei++;
-Console.WriteLine($"{waves} waveforms and {transitions} transitions match JavaScript, {getsurei} getsurei checks");
+var showCard = CardCircuit.LoadCard("show");
+string[] lampNets = { "GL_WOOD_n", "GL_FIRE_n", "GL_EARTH_n", "GL_METAL_n", "GL_WATER_n", "GL_MOON_n", "GL_SUN_n" };
+int shows = 0;
+for (int i = 0; i < 128; i++)
+{
+    int code = i & 15, valid = (i >> 4) & 1, lok = (i >> 5) & 1, shxN = (i >> 6) & 1;
+    var net = showCard.Settle(new Dictionary<string, int>
+    {
+        ["S_Y"] = (code >> 3) & 1, ["S_X2"] = (code >> 2) & 1, ["S_X1"] = (code >> 1) & 1, ["S_X0"] = code & 1,
+        ["VALID"] = valid, ["LOK"] = lok, ["SHX_n"] = shxN
+    });
+    var model = Gates.ShowOut(code, valid, lok, shxN);
+    int lamps = lampNets.Select((label, index) => net[label] << index).Sum();
+    bool legal = (code & 7) <= 4, lit = valid == 1 && lok == 1 && shxN == 0 && legal;
+    Match(new[] { lamps, net["AOK"], net["SH_n"], net["DERR_n"] }, new[] { model.LampsN, model.Aok, model.ShN, model.DerrN }, "show card");
+    if (lamps != (lit ? negative[(code >> 3) * 5 + (code & 7)] : 0x7F) || model.Aok != (legal ? 1 : 0)) throw new Exception("show lamps " + i);
+    shows++;
+}
+Same(ten.Select(d => Gates.ShowOut(P(d), 1).LampsN), negative, "ShowOut");
+Console.WriteLine($"{waves} waveforms and {transitions} transitions match JavaScript, {getsurei} getsurei checks, {shows} show states");
