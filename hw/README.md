@@ -8,6 +8,7 @@
 | cell | 一桁の保持、陰陽・五行の表示、停止要求 | [card.json](cards/cell/card.json) · [配線表](cards/cell/WIRING.md) · [回路図](cards/cell/cell.kicad_sch) |
 | common | リセット、クロックの受入れ、書込み禁止、FAULT の保持 | [card.json](cards/common/card.json) · [配線表](cards/common/WIRING.md) · [回路図](cards/common/common.kicad_sch) |
 | check | 任意。2+5 線を再符号化し、期待値と比較 | [card.json](cards/check/card.json) · [配線表](cards/check/WIRING.md) · [回路図](cards/check/check.kicad_sch) |
+| show | 任意。外の出力ラッチの一桁を、月令配当の並びの灯で表示 | [card.json](cards/show/card.json) · [配線表](cards/show/WIRING.md) · [回路図](cards/show/show.kicad_sch) |
 
 ## 生成
 
@@ -29,6 +30,7 @@ node model/wave.mjs
 - 各ペアで `digit` の `R` を `cell` の D に、Q を対応する桁の `digit` の A に戻す。ビット順は Y・X2・X1・X0。`BAD` は同じ桁の `cell` に入れる。下位 `CIN` は `K`、上位 `CIN` は下位 `COUT` に接続する。
 - 二桁の `FREQ_n` を `common` の `FREQ0_n`・`FREQ1_n` へ入れ、使わない `FREQ` 入力は VCC に固定する。`WINH`・`CLR` は `common` から両桁へ配り、`LOAD_n` と `CLK` を両桁に配る。`CLK` は `common` にも接続する。端子の方向・極性・未接続時の扱いは [電気設計 §8](../docs/ELECTRICAL.md#8-論理接続表一桁二桁ユニット) を参照する。
 - `check` を使うときは対象の `cell` の 2+5 線を受け、停止要求を `common` の空き入力へ割り当てる。増分負荷を含めて [電気設計 §6](../docs/ELECTRICAL.md#6-タイミング) の評価をやり直す。配線前にカードの暫定コネクタを確定し、入手する IC のメーカーとパッケージを [一次資料](../docs/DATASHEETS.md) と照合する。
+- `show` を使うときは、外の出力ラッチの一桁（Y・X2・X1・X0）と有効フラグ `VALID` を入れる。`LOK` には、`check` を付けるならその `LFREQ_n` を、付けないなら同じカードの `AOK` をつなぐ。二桁では互いの `SH_n` を相手の `SHX_n` へ入れ、一桁では `SHX_n` を GND へ落とす。式、負荷、整定は [電気設計「表示段」](../docs/ELECTRICAL.md#表示段show) と [§6](../docs/ELECTRICAL.md#表示段の負荷と整定)。
 
 ## SPICE の再実行
 

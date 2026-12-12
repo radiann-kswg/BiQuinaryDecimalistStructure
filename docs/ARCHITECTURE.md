@@ -157,7 +157,7 @@ Yout = s2 mod 2; cout = floor(s2/2)  # 次の十進桁へ渡すのは cout
 
 ### 2+5 線の表示
 
-月令配当の表示は、出口で下位 5 線のビット X をビット f[X] へ置き換え、上位 2 線を保つ。線の置換だけなので、既存の `LX_*_n`・WIRE5 の意味とコンパクト符号の算術は変えない。置換の前後で妥当性検査の結果は変わらないため、線順の誤りは行名と点灯位置の照合で見つける。線の対応、固定の期待値、表示の負荷と検査の設計条件は [`ELECTRICAL.md`](ELECTRICAL.md#月令配当の表示) の「月令配当の表示」、モデルの関数は `model/gates.mjs` の `getsureiLines`・`getsureiLinesIn`・`getsureiDisplayLines`。回路とタイミングの確認は未実施。
+月令配当の表示は、出口で下位 5 線のビット X をビット f[X] へ置き換え、上位 2 線を保つ。線の置換だけなので、既存の `LX_*_n`・WIRE5 の意味とコンパクト符号の算術は変えない。置換の前後で妥当性検査の結果は変わらないため、線順の誤りは行名と点灯位置の照合で見つける。線の対応、固定の期待値、表示の負荷と検査の設計条件は [`ELECTRICAL.md`](ELECTRICAL.md#月令配当の表示) の「月令配当の表示」、モデルの関数は `model/gates.mjs` の `getsureiLines`・`getsureiLinesIn`・`getsureiDisplayLines`。灯を点ける回路は任意の表示段 `show`（[`ELECTRICAL.md`](ELECTRICAL.md#表示段show)）で、回路図とモデルの照合、最大値による負荷と整定の積算まで済ませている。
 
 ## 兄弟パッケージとの接点
 

@@ -23,7 +23,7 @@
 | --- | --- |
 | 考え方を知る | 下の「詳しく」の [1桁を二つの選択で表す](#詳しく) と [繰り上がりで演算を切り替える](#詳しく) |
 | 符号と演算の定義を確かめる | [演算・電気電子アーキテクチャ仕様](docs/ARCHITECTURE.md) |
-| 月令の五行配当を使う | [`docs/ARCHITECTURE.md`「月令の五行配当」](docs/ARCHITECTURE.md#月令の五行配当)、表示は [`docs/ELECTRICAL.md`「月令配当の表示」](docs/ELECTRICAL.md#月令配当の表示) |
+| 月令の五行配当を使う | [`docs/ARCHITECTURE.md`「月令の五行配当」](docs/ARCHITECTURE.md#月令の五行配当)、表示は [`docs/ELECTRICAL.md`「月令配当の表示」](docs/ELECTRICAL.md#月令配当の表示)、灯を点けるカードは [「表示段（show）」](docs/ELECTRICAL.md#表示段show) |
 | 回路を読む | [電気設計](docs/ELECTRICAL.md)、カードごとの配線表は `hw/cards/<card>/WIRING.md` |
 | 回路図を生成し直す・検証し直す | [カードの生成・接続・検証](hw/README.md) |
 | 自分のプログラムから呼ぶ | [仮想回路プラグイン](unity/Documentation~/usage.md)（Unity・.NET・Node.js・ブラウザー） |
@@ -110,7 +110,7 @@ getsureiDisplayLines(packDigit(8)).toString(16);  // 3e
 <details>
 <summary><b>一桁ユニットをカードで組む</b>　4 種のカード、使う IC、検証の状態</summary>
 
-一桁ぶんの回路は、演算の `digit`、保持と表示の `cell`、全桁で1枚の `common` の3種類のカードに分けています。2+5線を基板の間で渡す箇所には、任意の `check` を置けます。
+一桁ぶんの回路は、演算の `digit`、保持と表示の `cell`、全桁で1枚の `common` の3種類のカードに分けています。2+5線を基板の間で渡す箇所には、任意の `check` を置けます。外の出力ラッチの一桁を月令配当の並びの灯で見せるときは、任意の `show` を使います。
 
 | カード | 役割 | 主なIC |
 | --- | --- | --- |
@@ -118,6 +118,7 @@ getsureiDisplayLines(packDigit(8)).toString(16);  // 3e
 | [`cell`](hw/cards/cell/WIRING.md) | 一桁の保持と2+5線のLED表示、レジスタの無効符号の検出 | 74HC173、74HC138、74HC139、74HC02 |
 | [`common`](hw/cards/common/WIRING.md) | リセット、停止の要求のまとめ、`FAULT` の保持と表示 | 74HC14、74HC175、74HC08 |
 | [`check`](hw/cards/check/WIRING.md) | 2+5線の検査（設置は任意） | 74HC148、74HC138、74HC688、74HC86 |
+| [`show`](hw/cards/show/WIRING.md) | 月令配当の並びの表示段（設置は任意）。有効フラグが立っていて線が正常なときだけ点灯 | 74HC138、74HC139、74HC02、74HC541 |
 
 どれかの桁で無効な符号を見つけると、`common` が全桁の書込みを止め、`FAULT` をリセットまで保持します。
 
@@ -185,7 +186,7 @@ Unity（`unity/package.json`）、.NET（`dotnet/RadianN.BiQuinary.csproj`）、
 <details>
 <summary><b>ほかのリポジトリとの関係</b>　CPU の具体化、五行と平衡 5 進のパッケージ</summary>
 
-CPUの具体化は、本リポジトリを `structure/` サブモジュールとして参照する別リポジトリ [7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor) で進めています。基底のカード（`digit`・`cell`・`common`・`check`）の回路図と検証は本リポジトリで扱い、CPU固有のカード、基板、実機はそちらで扱います。
+CPUの具体化は、本リポジトリを `structure/` サブモジュールとして参照する別リポジトリ [7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor) で進めています。基底のカード（`digit`・`cell`・`common`・`check`・`show`）の回路図と検証は本リポジトリで扱い、CPU固有のカード、基板、実機はそちらで扱います。
 
 7400SeriesStructuresは、資料の構成を参考にした別プロジェクトです。
 

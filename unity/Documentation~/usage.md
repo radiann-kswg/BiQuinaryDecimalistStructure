@@ -46,6 +46,7 @@ const maxRegisterPathNs = timing(2).reg.worst.need;
 | --- | --- | --- |
 | 2×5 符号、五行の関係・演算、奇偶 | `DecimalLogic` | `packDigit`、`unpackDigit`、`add5`、`rel5`、`parity` など |
 | 組合せ回路、2+5 線 | `Gates.DigitSlice`、`Gates.WordSlice`、`Gates.DisplayLines`、`Gates.LinesOk` | `digitSlice`、`wordSlice`、`displayLines`、`linesOk` |
+| 月令配当の表示、表示段 | `Gates.GetsureiLines`、`Gates.GetsureiLinesIn`、`Gates.GetsureiDisplayLines`、`Gates.ShowOut` | `getsureiLines`、`getsureiLinesIn`、`getsureiDisplayLines`、`showOut` |
 | レジスタ、リセット、FAULT | `Gates.UnitOut`、`Gates.UnitStep` | `unitOut`、`unitStep` |
 | カードの結線 | `CardCircuit.LoadCard`、`CardCircuit.LoadUnit` | `loadCard`、`loadUnit(unitCards(n))` |
 | 静的タイミングと二桁の波形 | `Timing.Calculate`、`Waveform.Simulate` | `timing`、`simulate`、`SCENES` |
