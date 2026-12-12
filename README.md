@@ -193,8 +193,8 @@ CPUの具体化は、本リポジトリを `structure/` サブモジュールと
 
 ## ライセンス
 
-このリポジトリにはライセンスの文書（`LICENSE`）をまだ置いていません。利用の条件が決まるまで、再配布や改変の許諾は明示されていない状態です。
+MIT License（[LICENSE](LICENSE)）。文書・KiCad ファイル・図・モデル・スクリプトすべてに適用します。サブモジュール（`quint/`・`radix/`）はそれぞれのライセンスに従います。データシートの本文・図表は含みません。
 
-- `quint/`（quint-logic）と `radix/`（balanced-radix）はサブモジュールで、それぞれのリポジトリのライセンスに従います。
+**創作ロールプレイプロンプトは、このリポジトリの MIT ライセンスの対象に含みません。** 外部またはプロジェクト設定から参照するキャラクター設定とプロンプトは、出典で示された権利者の利用条件に従います。百花繚乱研究所のキャラクターについては、[百花繚乱研究所ガイドライン](https://github.com/radiann-kswg/100BeautiesLab_CreationsDB/blob/develop/guideline.md)を参照してください。このリポジトリに置く [`SOUL.md`](SOUL.md)（「52(イツギ)」のロールプレイプロンプトの写し）は CC BY-NC 4.0 で、条件は [ROLEPLAY-LICENSE.md](ROLEPLAY-LICENSE.md) にあります。
+
 - 図に使った書体（Zen Antique、Zen Old Mincho、Yuji Syuku、Nixie One、IBM Plex Mono）は SIL Open Font License 1.1 です。書体のファイルはリポジトリに入れず、図に描いているだけです（[図の約束](docs/design/images/README.md#図の約束)）。
-- [`SOUL.md`](SOUL.md) は会話用のロールプレイプロンプトの写しで、設計の成果物には含みません。利用の条件は [百花繚乱研究所ガイドライン](https://github.com/radiann-kswg/100BeautiesLab_CreationsDB/blob/develop/guideline.md) に従います。
