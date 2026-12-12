@@ -98,4 +98,82 @@ foreach (var vector in tests.GetProperty("waves").EnumerateArray())
     }
     waves++;
 }
-Console.WriteLine($"{waves} waveforms and {transitions} transitions match JavaScript");
+// Getsurei assignment: the same fixed tables as model/verify.mjs (literals, not recomputed from the implementation).
+int getsurei = 0;
+void Same(IEnumerable<int> actual, int[] expected, string context) { Match(actual.ToArray(), expected, context); getsurei++; }
+void Rejects(Func<int, int> f, int value, string context)
+{
+    try { f(value); } catch (ArgumentOutOfRangeException) { getsurei++; return; }
+    throw new Exception($"{context}: {value} accepted");
+}
+int[] five = { 0, 1, 2, 3, 4 }, ten = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+const string Gyo = "木火土金水", Row = "土水火木金";
+Same(DecimalLogic.GetsureiF, new[] { 2, 4, 1, 0, 3 }, "GetsureiF");
+Same(DecimalLogic.GetsureiX, new[] { 3, 2, 0, 4, 1 }, "GetsureiX");
+if (string.Concat(ten.Select(d => Gyo[DecimalLogic.XToF(DecimalLogic.PackDigit(d) & 7)])) != "土水火木金土水火木金")
+    throw new Exception("Getsurei rows");
+Same(ten.Select(d => DecimalLogic.XToF(DecimalLogic.PackDigit(d) & 7)), new[] { 2, 4, 1, 0, 3, 2, 4, 1, 0, 3 }, "F of digits");
+Same(five.Select(x => DecimalLogic.FToX(DecimalLogic.XToF(x))), five, "X round trip");
+Same(five.Select(f => DecimalLogic.XToF(DecimalLogic.FToX(f))), five, "F round trip");
+Same(new[] { DecimalLogic.FToX(0), DecimalLogic.PackDigit(5 + DecimalLogic.FToX(0)) }, new[] { 3, 0xB }, "sun wood");
+foreach (var f in new Func<int, int>[] { DecimalLogic.XToF, DecimalLogic.FToX, DecimalLogic.GenX, DecimalLogic.OvcX, DecimalLogic.MirX })
+    foreach (int value in new[] { -1, 5 }) Rejects(f, value, "phase");
+foreach (var f in new Func<int, int>[] { DecimalLogic.GenDigit, DecimalLogic.OvcDigit })
+    foreach (int code in new[] { 5, 6, 7, 13, 14, 15, 16, -1 }) Rejects(f, code, "digit");
+foreach (var f in new Func<int, int, int>[] { DecimalLogic.RelX, DecimalLogic.WinX, DecimalLogic.LoseX })
+{
+    Rejects(x => f(x, 0), 5, "pair");
+    Rejects(x => f(0, x), -1, "pair");
+}
+Same(five.Select(DecimalLogic.GenX), new[] { 4, 3, 0, 2, 1 }, "GenX");
+Same(five.Select(DecimalLogic.OvcX), new[] { 1, 2, 4, 0, 3 }, "OvcX");
+Same(five.Select(DecimalLogic.MirX), new[] { 0, 3, 4, 1, 2 }, "MirX");
+int[] Orbit(Func<int, int> f, int digit)
+{
+    var result = new List<int> { digit };
+    for (int i = 0; i < 5; i++) result.Add(DecimalLogic.UnpackDigit(f(DecimalLogic.PackDigit(result[^1]))));
+    return result.ToArray();
+}
+Same(Orbit(DecimalLogic.GenDigit, 8), new[] { 8, 7, 5, 9, 6, 8 }, "generating cycle, sun");
+Same(Orbit(DecimalLogic.GenDigit, 3), new[] { 3, 2, 0, 4, 1, 3 }, "generating cycle, moon");
+Same(Orbit(DecimalLogic.OvcDigit, 8), new[] { 8, 5, 6, 7, 9, 8 }, "overcoming cycle, sun");
+Same(Orbit(DecimalLogic.OvcDigit, 3), new[] { 3, 0, 1, 2, 4, 3 }, "overcoming cycle, moon");
+int[][] relX = { new[] { 0, 2, 4, 3, 1 }, new[] { 3, 0, 2, 1, 4 }, new[] { 1, 3, 0, 4, 2 }, new[] { 2, 4, 1, 0, 3 }, new[] { 4, 1, 3, 2, 0 } };
+int[][] winX = { new[] { 0, 0, 0, 3, 4 }, new[] { 0, 1, 1, 3, 1 }, new[] { 0, 1, 2, 2, 2 }, new[] { 3, 3, 2, 3, 4 }, new[] { 4, 1, 2, 4, 4 } };
+int[][] loseX = { new[] { 0, 1, 2, 0, 0 }, new[] { 1, 1, 2, 1, 4 }, new[] { 2, 2, 2, 3, 4 }, new[] { 0, 1, 3, 3, 3 }, new[] { 0, 4, 4, 3, 4 } };
+foreach (int a in five) foreach (int b in five)
+    Same(new[] { DecimalLogic.RelX(a, b), DecimalLogic.WinX(a, b), DecimalLogic.LoseX(a, b) },
+        new[] { relX[a][b], winX[a][b], loseX[a][b] }, $"pair {a},{b}");
+// The same pairs by row name, independent of the X-indexed tables above.
+foreach (string pair in new[] { "木火", "火土", "土金", "金水", "水木" })
+{
+    int a = Row.IndexOf(pair[0]), b = Row.IndexOf(pair[1]);
+    Same(new[] { DecimalLogic.GenX(a), DecimalLogic.RelX(a, b), DecimalLogic.RelX(b, a), DecimalLogic.WinX(a, b), DecimalLogic.LoseX(a, b) },
+        new[] { b, 1, 4, b, a }, "generating " + pair);
+}
+foreach (string pair in new[] { "木土", "土水", "水火", "火金", "金木" })
+{
+    int a = Row.IndexOf(pair[0]), b = Row.IndexOf(pair[1]);
+    Same(new[] { DecimalLogic.OvcX(a), DecimalLogic.RelX(a, b), DecimalLogic.RelX(b, a), DecimalLogic.WinX(a, b), DecimalLogic.LoseX(a, b) },
+        new[] { b, 2, 3, a, b }, "overcoming " + pair);
+}
+// Decimal operations stay on X: INC of 8 is 9, generating gives 7, overcoming gives 5; 8+7=15; digit XOR of 8 and 7 is 0.
+int P(int d) => DecimalLogic.PackDigit(d);
+Same(new[] { DecimalLogic.UnpackDigit(DecimalLogic.AddDigit(P(8), P(1)).Code), DecimalLogic.UnpackDigit(DecimalLogic.GenDigit(P(8))),
+    DecimalLogic.UnpackDigit(DecimalLogic.OvcDigit(P(8))) }, new[] { 9, 7, 5 }, "8");
+var sum = DecimalLogic.AddDigit(P(8), P(7));
+Same(new[] { sum.Code, sum.Carry, DecimalLogic.XorDigit(P(8), P(7)), DecimalLogic.Parity(P(6)) }, new[] { 8, 1, 0, 0 }, "8 and 7, parity of 6");
+// 2+5 lines: move bit X of the low five lines to bit f[X] and keep the upper two.
+int Lines(int value, IReadOnlyList<int> f) => (value & 0x60) | five.Sum(x => ((value >> x) & 1) << f[x]);
+for (int value = 0; value < 128; value++)
+    if (DecimalLogic.ValidLines(Lines(value, DecimalLogic.GetsureiF)) != DecimalLogic.ValidLines(value)) throw new Exception("Getsurei line validity");
+getsurei++;
+int[] positive = { 0x24, 0x30, 0x22, 0x21, 0x28, 0x44, 0x50, 0x42, 0x41, 0x48 };   // bit0 wood, fire, earth, metal, water, moon, bit6 sun
+int[] negative = { 0x5B, 0x4F, 0x5D, 0x5E, 0x57, 0x3B, 0x2F, 0x3D, 0x3E, 0x37 };   // Issue #2
+Same(negative.Select(value => value ^ 0x7F), positive, "line tables");
+Same(ten.Select(d => Lines(Gates.DisplayLines(P(d)) ^ 0x7F, DecimalLogic.GetsureiF) ^ 0x7F), negative, "Getsurei display lines");
+Same(new[] { Gates.DisplayLines(P(8)) }, new[] { 0x37 }, "existing display lines");
+if (ten.Select(d => Lines(Gates.DisplayLines(P(d)) ^ 0x7F, DecimalLogic.GetsureiX) ^ 0x7F).SequenceEqual(negative))
+    throw new Exception("Inverse line permutation not detected");
+getsurei++;
+Console.WriteLine($"{waves} waveforms and {transitions} transitions match JavaScript, {getsurei} getsurei checks");

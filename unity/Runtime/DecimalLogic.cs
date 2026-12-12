@@ -56,6 +56,32 @@ namespace RadianN.BiQuinary
         public static int Win5(int a, int b) => Rel5(a, b) % 2 == 1 ? b : a;
         public static int Lose5(int a, int b) => Rel5(a, b) % 2 == 1 ? a : b;
 
+        // Getsurei (Liji "Yueling") assignment: remainder X = 0..4 reads earth, water, fire, wood, metal.
+        // F is the generating-order index (wood 0, fire 1, earth 2, metal 3, water 4) used by the *5 operations.
+        // Decimal addition, XorDigit and Parity keep using X. See docs/ARCHITECTURE.md.
+        public static IReadOnlyList<int> GetsureiF { get; } = Array.AsReadOnly(new[] { 2, 4, 1, 0, 3 });
+        public static IReadOnlyList<int> GetsureiX { get; } = Array.AsReadOnly(new[] { 3, 2, 0, 4, 1 });
+        public static int XToF(int x) => GetsureiF[Phase(x)];
+        public static int FToX(int f) => GetsureiX[Phase(f)];
+        public static int GenX(int x) => FToX((XToF(x) + 1) % 5);
+        public static int OvcX(int x) => FToX((XToF(x) + 2) % 5);
+        public static int RelX(int a, int b) => Rel5(XToF(a), XToF(b));
+        public static int WinX(int a, int b) => FToX(Win5(XToF(a), XToF(b)));
+        public static int LoseX(int a, int b) => FToX(Lose5(XToF(a), XToF(b)));
+        public static int MirX(int x) => FToX(Mir5(XToF(x)));
+
+        public static int GenDigit(int code)
+        {
+            UnpackDigit(code);
+            return (code & 8) | GenX(code & 7);
+        }
+
+        public static int OvcDigit(int code)
+        {
+            UnpackDigit(code);
+            return (code & 8) | OvcX(code & 7);
+        }
+
         private static int Phase(int x)
         {
             if (x < 0 || x > 4) throw new ArgumentOutOfRangeException(nameof(x));
