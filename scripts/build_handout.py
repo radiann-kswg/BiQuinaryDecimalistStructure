@@ -244,6 +244,8 @@ def pandoc(md: str, prefix: str, lua: Path) -> str:
     if r.returncode:
         raise HandoutError('pandoc が失敗: ' + r.stderr.decode('utf-8', 'replace'))
     out = r.stdout.decode('utf-8')
+    # README の折りたたみは、紙では開いた状態で載せる
+    out = out.replace('<details>', '<details open>')
     # 段落に単独の画像は、代替テキストを図の説明にする
     return re.sub(r'<p><img src="([^"]+)" alt="([^"]*)" ?/?></p>',
                   r'<figure><img src="\1" alt="\2"><figcaption>\2</figcaption></figure>', out)
@@ -328,6 +330,9 @@ table.meta th { width: 18mm; white-space: nowrap; }
 h2 { font-size: 14pt; margin: 8mm 0 3mm; padding-bottom: 1.2mm; border-bottom: 0.5px solid #a8894e; line-height: 1.4; break-after: avoid; }
 h2::before { content: ""; display: inline-block; width: 2mm; height: 2mm; margin-right: 2.2mm; background: #b5382a; vertical-align: 0.6mm; }
 h3 { font-size: 10.5pt; margin: 5mm 0 2mm; break-after: avoid; }
+summary { list-style: none; font-family: 'Zen Antique', serif; font-size: 10.5pt; margin: 6mm 0 2mm; padding-left: 2.5mm; border-left: 2px solid #b5382a; break-after: avoid; }
+summary::-webkit-details-marker { display: none; }
+summary b { font-weight: 400; font-size: 12pt; }
 p { margin: 0 0 3mm; }
 ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
 ul.task-list { list-style: none; padding-left: 1mm; }
