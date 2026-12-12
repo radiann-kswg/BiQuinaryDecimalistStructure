@@ -17,10 +17,16 @@
 | `digit_slice.png` | DigitSlice | 十進桁スライス（五行の段と陰陽の段、補正と繰り上がりの門） | `docs/ELECTRICAL.md` 3 章 |
 | `signed_relation.png` | BiqSignedRelation | 平衡 5 進の桁 s = X−2、零の置き場所、木を A とした符号つきの関係と表 | `docs/ARCHITECTURE.md`「平衡 5 進の 1 桁として読む」 |
 | `raid_parity.png` | BiqRaid | 桁の XOR で P を作り、関係で失われた 1 列を戻す（8・7・3 の例）。balanced-radix との違い、Q を扱わない理由 | `docs/ARCHITECTURE.md`「RAID 風の保守」 |
+| `getsurei_table.png` | GetsureiTable（キャンバスへ未反映） | 月令の五行配当。余り X の列ごとの行（土・水・火・木・金）、現行方式の行との対比、相生順の番号 F、方位、羅盤の配置 | `docs/ARCHITECTURE.md`「月令の五行配当」の「対応」 |
+| `getsurei_cycle.png` | GetsureiCycle（キャンバスへ未反映） | 月令配当での相生・相剋の巡りと、行に当たる桁。変換の表 f・g、8 の INC・相生・相剋の例 | `docs/ARCHITECTURE.md`「月令の五行配当」の「対応」「演算の区別」、`model/verify.mjs` の固定表 |
 | `unit_cards.png` | UnitCards | 一桁ユニットのカード（`digit`・`cell`・`common` と任意の `check`）と、カードの間を渡る信号 | `README.md`「一桁ユニットをカードで組む」、`docs/REQUIREMENTS.md` D5・D9・D14、`hw/cards/*/card.json` の `connector`、`model/card.mjs` の `unitCards` |
 | `card_flow.png` | CardFlow | `card.json` と pinspec から、回路図（`gen_card.py`）、検証（`model/`・`sim/`）、仮想回路のパッケージ（`gen_packages.mjs`）を作る流れ | `README.md`「モデルを動かす」、`docs/REQUIREMENTS.md` D3・D4・D7、`unity/Documentation~/usage.md` |
 
 書き出し: 2026-12-12（見た目を「漆と真鍮の計器盤」に新調。図の中身は 2026-12-06〜12-10 の版から変えていない）。演算仕様 v0.3、電気設計 v0.2、要件定義 v0.3 に対応。
+
+`code_split`・`phase_cycle`・`carry_modes`・`lines_2plus5`・`code_table`・`signed_relation`・`raid_parity` に出る五行の色と並びは、現行方式（X を相生順の番号としても読む、既定）の読み。月令配当の読みは `getsurei_table`・`getsurei_cycle` の 2 枚に描く。
+
+`getsurei_table`・`getsurei_cycle` の 2 枚（2026-12-12 に追加）は、キャンバスのアートボードがまだ無い。下の「図の約束」に合わせた HTML を作図スクリプトで書き出し（値は `model/decimal.mjs` の関数を実行して埋め、周期と表は `assert` で確かめる）、ヘッドレス Chrome で 2 倍の解像度で撮った。枠と隅飾りは `lacquer.mjs` を通していないので、ほかの図と細部が違う。キャンバスへ反映するときに `lacquer.mjs` で写し直す。
 
 `UnitCards`・`CardFlow` の 2 枚は、IC の個数や検証の件数のように増減する数を図に入れていない（IC の型番の並びだけは `card.json` から写した）。
 
