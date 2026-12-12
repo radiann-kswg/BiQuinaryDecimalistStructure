@@ -1,0 +1,23 @@
+show representative path, 2026-12-12
+ngspice-46 shared library (KiCad 10.0.3), DIP, VCC=5 V, 25 C, typical model.
+Same archive as transistor_result.txt (NXP HCMOS SPICE models v1.2, SHA256 bbe9d5cb...f011e).
+Command: python sim/show.py .private/models/hc.zip
+
+show VF=1.8 V R=1000 ohm: 12/12 levels, VOL=0.120 V, I(on)=3.034 mA, I(off)=+0.23 uA
+  a -> SH_n: off 14.16 ns, on 15.39 ns; a -> lamp current 50%: off 42.60 ns, on 17.88 ns (budget 151 ns)
+show VF=2.8 V R=680 ohm: 12/12 levels, VOL=0.118 V, I(on)=2.994 mA, I(off)=+0.18 uA
+  a -> SH_n: off 14.16 ns, on 15.40 ns; a -> lamp current 50%: off 33.73 ns, on 17.66 ns (budget 151 ns)
+PASS: show representative path (HC138 for HC139, HC244 for HC541), 2 LED conditions
+
+Model coverage:
+- Path without check: one code line -> U3 HC02 x3 (NX2, AINV, LOK) -> U2 (SH_n, 10 kohm
+  pull-up, 30 pF) -> U4 output enable -> LED branch (40 pF). Loads follow the budget of
+  node model/timing.mjs 2.
+- The archive has no HC139 and no HC541. U2 uses the HC138 select path and U4 uses the
+  HC244 3-state path as stand-ins. The decode truth table and the two-OE combination of
+  the HC541 are outside the model (one-input arcs only).
+- The path with check is not simulated: HC148 and HC688 are absent from the archive.
+- The LED is a fixed VF plus an ideal clamp diode, not a part model. I(off) is the
+  residual of the model at the sample time, not a leakage figure for the HC541.
+- Typical values at 25 C. The 151 ns budget is the datasheet maximum sum; the comparison
+  only shows that the typical model is inside it. Not a guarantee.

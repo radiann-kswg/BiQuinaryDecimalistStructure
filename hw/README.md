@@ -37,10 +37,11 @@ node model/wave.mjs
 ```sh
 python sim/reset.py
 python sim/transistor.py .private/models/hc.zip
+python sim/show.py .private/models/hc.zip
 ```
 
 Windows/KiCad 同梱の ngspice DLL を使用する。別の設置先は `NGSPICE_DLL` で指定する。ngspice に渡す一時ディレクトリ名に空白や `#` が入る環境では、端末の `TEMP` と `TMP` をそれらを含まない既存ディレクトリへ設定する。
 
-1 本目は R16 のリセットの保証条件試験。[結果は 24/24 合格](../sim/reset_result.txt)。2 本目は R18 の代表モデルで、[Nexperia の HC/HCT Spice model](https://assets.nexperia.com/documents/spice-model/hc.zip) を `.private/models/hc.zip` に置く。検証に用いた配布物と SHA-256、試験した範囲は [R18 の結果](../sim/transistor_result.txt) を参照する。メーカー資料とモデルは各配布元から取得する。
+1 本目は R16 のリセットの保証条件試験。[結果は 24/24 合格](../sim/reset_result.txt)。2 本目は R18 の代表モデルで、[Nexperia の HC/HCT Spice model](https://assets.nexperia.com/documents/spice-model/hc.zip) を `.private/models/hc.zip` に置く。検証に用いた配布物と SHA-256、試験した範囲は [R18 の結果](../sim/transistor_result.txt) を参照する。3 本目は同じモデルで表示段 `show` の代表経路（`check` なし）を見る。74HC139 と 74HC541 のモデルが無いので 74HC138 と 74HC244 の経路で代用しており、範囲は [結果](../sim/show_result.txt) に書いた。メーカー資料とモデルは各配布元から取得する。
 
 ERC とモデルの照合は回路図段階の検証。組立へ進む場合は、CLK と CLR の受信ピンでの到着条件、実負荷、電源の起動波形と動作電流を照合する。
