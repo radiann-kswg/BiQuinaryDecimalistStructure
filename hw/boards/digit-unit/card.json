@@ -1,0 +1,1408 @@
+{
+  "card": "digit-unit",
+  "title": "一桁ユニットの試作基板（digit + cell + common + 手動ステップ・入力スイッチ・5 V の入口）",
+  "status": "draft",
+  "notes": [
+    "scripts/gen_unit_board.mjs が hw/cards/ の digit・cell・common から組む。手で編集しない。",
+    "3 カードの結線は写しただけで変えていない（各部品の from が元のカードと参照名）。カード間は model/card.mjs の unitCards(1) と同じ。",
+    "違い: 47 µF は 3 個を 1 個にまとめた。IC の device は所有者が決めた実型番。",
+    "足す回路は未検証（SPICE・実機なし）。scripts/check_unit_board.mjs がデジタルの部分を unitCards(1) と照合する。",
+    "74HC173 は CD74HC173E を想定（上流の照合は東芝 TC74HC173AP の資料。TI の資料との読み合わせは未了）。"
+  ],
+  "connector": {
+    "ref": "J1",
+    "note": "拡張と観測（2.54 mm の 2 × 15）。暫定",
+    "value": "拡張 2x15",
+    "signals": [
+      "VCC",
+      "GND",
+      "Q_Y",
+      "Q_X2",
+      "Q_X1",
+      "Q_X0",
+      "R_Y",
+      "R_X2",
+      "R_X1",
+      "R_X0",
+      "COUT",
+      "PAR",
+      "BAD",
+      "FREQ0_n",
+      "WINH",
+      "CLR",
+      "RUN",
+      "FAULT",
+      "POR_n",
+      "CLK",
+      "CLK_EXT",
+      "LY_MOON_n",
+      "LY_SUN_n",
+      "LX_WOOD_n",
+      "LX_FIRE_n",
+      "LX_EARTH_n",
+      "LX_METAL_n",
+      "LX_WATER_n",
+      "GND",
+      "GND"
+    ]
+  },
+  "nets": {
+    "Q_Y": "digit: A の陰陽（補数器を通る側）。入力",
+    "Q_X0": "digit: A の五行。入力",
+    "Q_X1": "digit: A の五行。入力",
+    "Q_X2": "digit: A の五行。入力",
+    "B_Y": "digit: B の陰陽（素通しの側）。入力",
+    "B_X0": "digit: B の五行。入力",
+    "B_X1": "digit: B の五行。入力",
+    "B_X2": "digit: B の五行。入力",
+    "K": "digit: 桁上げ入力。最下位桁は K、上位桁は下位桁の COUT。入力",
+    "MIR": "digit: H で A の五行を鏡映する（4−X）。入力",
+    "INV": "digit: H で A の陰陽を反転する。入力",
+    "CE": "digit: H で繰り上がりを通す（算術）。L で C5 と COUT を止める（論理）。入力",
+    "R_Y": "digit: 結果の陰陽。出力",
+    "R_X0": "digit: 結果の五行。出力",
+    "R_X1": "digit: 結果の五行。出力",
+    "R_X2": "digit: 結果の五行。出力",
+    "COUT": "digit: 次の十進桁への桁上げ。出力",
+    "PAR": "digit: 結果の奇偶（R_Y xor R_X0）。出力",
+    "BAD": "digit: B が無効符号（X が 5 以上）のとき H。出力",
+    "DG_N_A10": "digit: nor(A_X1, A_X0)。A の五行が 0（木）か 4（水）のとき H",
+    "DG_M1": "digit: MIR and A_X0。鏡映で X1 を反転する条件",
+    "DG_M2": "digit: MIR and N_A10。鏡映で X2 を反転する条件",
+    "DG_MX1": "digit: 補数器を通した A の五行（X0 はそのまま）",
+    "DG_MX2": "digit: 補数器を通した A の五行（X0 はそのまま）",
+    "DG_MY": "digit: 補数器を通した A の陰陽",
+    "DG_K_n": "digit: K の反転",
+    "DG_LCING": "digit: K and not CE。論理のときだけ五行の加算へ入る 1",
+    "DG_C0": "digit: 五行の加算の桁上げ入力（CIN or LCING）",
+    "DG_S0": "digit: 五行の和（0〜9。無効な B では 12 まで）",
+    "DG_S1": "digit: 五行の和（0〜9。無効な B では 12 まで）",
+    "DG_S2": "digit: 五行の和（0〜9。無効な B では 12 まで）",
+    "DG_S3": "digit: 五行の和（0〜9。無効な B では 12 まで）",
+    "DG_S10": "digit: S1 or S0",
+    "DG_S210": "digit: S2 and S10",
+    "DG_C5": "digit: 五行の和が 5 以上（半桁の繰り上がり）",
+    "DG_C5G": "digit: C5 and CE。陰陽側へ渡す繰り上がり",
+    "DG_H": "digit: MY xor B_Y",
+    "DG_G": "digit: MY and B_Y",
+    "DG_P": "digit: C5G and H",
+    "DG_GP": "digit: G or P",
+    "DG_BX10": "digit: B_X1 or B_X0",
+    "CLK": "cell: 共通クロック。立ち上がりで書き込む。入力",
+    "LOAD_n": "cell: L で書込みを指示する（74HC173 の G1_n）。入力",
+    "WINH": "cell: H で書込みを止める（74HC173 の G2_n）。common カードから。入力",
+    "CLR": "cell: H でレジスタを 0（月・木）にする。common カードから。入力",
+    "FREQ0_n": "cell: L で書込みの停止を求める（B か、レジスタの中身が無効）。出力",
+    "CL_NX2": "cell: Q_X2 の反転",
+    "CL_N10": "cell: nor(Q_X1, Q_X0)",
+    "CL_AINV": "cell: レジスタの中身が無効符号（X が 5 以上）のとき H。陰陽の復号も止める",
+    "LY_MOON_n": "cell: 月の線。L で能動（LED が点く）。出力",
+    "LY_SUN_n": "cell: 日の線。L で能動（LED が点く）。出力",
+    "LX_WOOD_n": "cell: 木の線。L で能動（LED が点く）。出力",
+    "LX_FIRE_n": "cell: 火の線。L で能動（LED が点く）。出力",
+    "LX_EARTH_n": "cell: 土の線。L で能動（LED が点く）。出力",
+    "LX_METAL_n": "cell: 金の線。L で能動（LED が点く）。出力",
+    "LX_WATER_n": "cell: 水の線。L で能動（LED が点く）。出力",
+    "CL_LA_MOON": "cell: 月の LED のアノード（抵抗の先）",
+    "CL_LA_SUN": "cell: 日の LED のアノード（抵抗の先）",
+    "CL_LA_WOOD": "cell: 木の LED のアノード（抵抗の先）",
+    "CL_LA_FIRE": "cell: 火の LED のアノード（抵抗の先）",
+    "CL_LA_EARTH": "cell: 土の LED のアノード（抵抗の先）",
+    "CL_LA_METAL": "cell: 金の LED のアノード（抵抗の先）",
+    "CL_LA_WATER": "cell: 水の LED のアノード（抵抗の先）",
+    "FREQ1_n": "common: L で書込みの停止を求める（cell カード・check カードから）。入力",
+    "FREQ2_n": "common: L で書込みの停止を求める（cell カード・check カードから）。入力",
+    "FREQ3_n": "common: L で書込みの停止を求める（cell カード・check カードから）。入力",
+    "RUN": "common: リセットの解除が済んで H。CLR の反転。出力",
+    "FAULT": "common: 無効符号を検出したあと、リセットまで H。出力",
+    "CM_FAULT_n": "common: FAULT の反転。LED を引き込む",
+    "POR_n": "common: 電源投入と手動リセットで L（クロックに合わせる前のリセット）。出力",
+    "CM_POR": "common: POR_n の反転（74HC14 の 1 段目）",
+    "CM_RC": "common: リセットの時定数の節点（R1・C1）",
+    "CM_RCIN": "common: 74HC14 の入力（R3 の先）",
+    "CM_SWR": "common: SW1 と R2 の間",
+    "CM_SYNC1": "common: 解除の同期 1 段目",
+    "CM_OK01": "common: FREQ0_n and FREQ1_n",
+    "CM_OK23": "common: FREQ2_n and FREQ3_n",
+    "CM_OKIN": "common: 停止の要求が 1 つも無いとき H",
+    "CM_OKALL": "common: 停止の要求が無く、FAULT も L のとき H",
+    "CM_LA_FAULT": "common: FAULT の LED のアノード（抵抗の先）",
+    "STEP_SW": "足す回路: 手動ステップの押しボタンの節点",
+    "STEP_RC": "足す回路: 手動ステップの時定数の節点（74HC14 の入力）",
+    "STEP": "足す回路: 手動ステップの出力（押すと立ち上がる）",
+    "CLK_EXT": "足す回路: 外部クロックの入力（ピンヘッダ）",
+    "VIN": "足す回路: ヒューズの手前の 5 V",
+    "USB_CC1": "足す回路: USB Type-C の CC1",
+    "USB_CC2": "足す回路: USB Type-C の CC2"
+  },
+  "components": [
+    {
+      "ref": "U1",
+      "part": "74x283",
+      "device": "CD74HC283E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74hc283.pdf",
+      "role": "五行の和（mX + B_X + C0）",
+      "pins": {
+        "1": "DG_S1",
+        "2": "B_X1",
+        "3": "DG_MX1",
+        "4": "DG_S0",
+        "5": "Q_X0",
+        "6": "B_X0",
+        "7": "DG_C0",
+        "8": "GND",
+        "9": "NC",
+        "10": "DG_S3",
+        "11": "GND",
+        "12": "GND",
+        "13": "DG_S2",
+        "14": "DG_MX2",
+        "15": "B_X2",
+        "16": "VCC"
+      },
+      "nc": {
+        "9": "和は最大 4+7+1=12 で 16 に届かないので使わない"
+      },
+      "from": "digit U1",
+      "footprint": "Package_DIP:DIP-16_W7.62mm_Socket"
+    },
+    {
+      "ref": "U2",
+      "part": "74x283",
+      "device": "CD74HC283E",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/cd74hc283.pdf",
+      "role": "補正（C5 のとき下位 3 ビットに 3 を足す）",
+      "pins": {
+        "1": "R_X1",
+        "2": "DG_C5",
+        "3": "DG_S1",
+        "4": "R_X0",
+        "5": "DG_S0",
+        "6": "DG_C5",
+        "7": "GND",
+        "8": "GND",
+        "9": "NC",
+        "10": "NC",
+        "11": "GND",
+        "12": "GND",
+        "13": "R_X2",
+        "14": "DG_S2",
+        "15": "GND",
+        "16": "VCC"
+      },
+      "nc": {
+        "9": "下位 3 ビットだけを使う",
+        "10": "下位 3 ビットだけを使う"
+      },
+      "from": "digit U2",
+      "footprint": "Package_DIP:DIP-16_W7.62mm_Socket"
+    },
+    {
+      "ref": "U3",
+      "part": "74x86",
+      "device": "SN74HC86N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc86.pdf",
+      "role": "補数器（MX1・MX2・MY）と陰陽の半加算（H）",
+      "pins": {
+        "1": "Q_X1",
+        "2": "DG_M1",
+        "3": "DG_MX1",
+        "4": "Q_X2",
+        "5": "DG_M2",
+        "6": "DG_MX2",
+        "7": "GND",
+        "8": "DG_MY",
+        "9": "Q_Y",
+        "10": "INV",
+        "11": "DG_H",
+        "12": "DG_MY",
+        "13": "B_Y",
+        "14": "VCC"
+      },
+      "from": "digit U3",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "U4",
+      "part": "74x86",
+      "device": "SN74HC86N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc86.pdf",
+      "role": "陰陽の和（R_Y）と奇偶（PAR）",
+      "pins": {
+        "1": "DG_H",
+        "2": "DG_C5G",
+        "3": "R_Y",
+        "4": "R_Y",
+        "5": "R_X0",
+        "6": "PAR",
+        "7": "GND",
+        "8": "NC",
+        "9": "GND",
+        "10": "GND",
+        "11": "NC",
+        "12": "GND",
+        "13": "GND",
+        "14": "VCC"
+      },
+      "nc": {
+        "8": "使わないゲートの出力",
+        "11": "使わないゲートの出力"
+      },
+      "from": "digit U4",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "U5",
+      "part": "74x08",
+      "device": "SN74HC08N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc08.pdf",
+      "role": "鏡映の項（M1・M2）、C5 検出、繰り上がりの門（C5G）",
+      "pins": {
+        "1": "MIR",
+        "2": "Q_X0",
+        "3": "DG_M1",
+        "4": "MIR",
+        "5": "DG_N_A10",
+        "6": "DG_M2",
+        "7": "GND",
+        "8": "DG_S210",
+        "9": "DG_S2",
+        "10": "DG_S10",
+        "11": "DG_C5G",
+        "12": "DG_C5",
+        "13": "CE",
+        "14": "VCC"
+      },
+      "from": "digit U5",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "U6",
+      "part": "74x08",
+      "device": "SN74HC08N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc08.pdf",
+      "role": "桁上げ（G・P・COUT）と無効符号の検出（BAD）",
+      "pins": {
+        "1": "DG_MY",
+        "2": "B_Y",
+        "3": "DG_G",
+        "4": "DG_C5G",
+        "5": "DG_H",
+        "6": "DG_P",
+        "7": "GND",
+        "8": "COUT",
+        "9": "CE",
+        "10": "DG_GP",
+        "11": "BAD",
+        "12": "B_X2",
+        "13": "DG_BX10",
+        "14": "VCC"
+      },
+      "from": "digit U6",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "U7",
+      "part": "74x32",
+      "device": "SN74HC32N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc32.pdf",
+      "role": "C0、C5 検出、桁上げのまとめ（GP）",
+      "pins": {
+        "1": "K",
+        "2": "DG_LCING",
+        "3": "DG_C0",
+        "4": "DG_S1",
+        "5": "DG_S0",
+        "6": "DG_S10",
+        "7": "GND",
+        "8": "DG_C5",
+        "9": "DG_S3",
+        "10": "DG_S210",
+        "11": "DG_GP",
+        "12": "DG_G",
+        "13": "DG_P",
+        "14": "VCC"
+      },
+      "from": "digit U7",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "U8",
+      "part": "74x32",
+      "device": "SN74HC32N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc32.pdf",
+      "role": "無効符号の検出（BX10）",
+      "pins": {
+        "1": "B_X1",
+        "2": "B_X0",
+        "3": "DG_BX10",
+        "4": "GND",
+        "5": "GND",
+        "6": "NC",
+        "7": "GND",
+        "8": "NC",
+        "9": "GND",
+        "10": "GND",
+        "11": "NC",
+        "12": "GND",
+        "13": "GND",
+        "14": "VCC"
+      },
+      "nc": {
+        "6": "使わないゲートの出力",
+        "8": "使わないゲートの出力",
+        "11": "使わないゲートの出力"
+      },
+      "from": "digit U8",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "U9",
+      "part": "74x02",
+      "device": "SN74HC02N",
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc02.pdf",
+      "role": "鏡映の項（N_A10）と K の整形（K_n・LCING）",
+      "pins": {
+        "1": "DG_N_A10",
+        "2": "Q_X1",
+        "3": "Q_X0",
+        "4": "DG_K_n",
+        "5": "K",
+        "6": "K",
+        "7": "GND",
+        "8": "DG_K_n",
+        "9": "CE",
+        "10": "DG_LCING",
+        "11": "GND",
+        "12": "GND",
+        "13": "NC",
+        "14": "VCC"
+      },
+      "nc": {
+        "13": "使わないゲートの出力"
+      },
+      "from": "digit U9",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "C1",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C1",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C2",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C2",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C3",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C3",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C4",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U4 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C4",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C5",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U5 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C5",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C6",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U6 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C6",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C7",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U7 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C7",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C8",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U8 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C8",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C9",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U9 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "digit C9",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "U10",
+      "part": "74x173",
+      "device": "CD74HC173E",
+      "role": "一桁の保持（1Q〜4Q = X0・X1・X2・Y）",
+      "pins": {
+        "1": "GND",
+        "2": "GND",
+        "3": "Q_X0",
+        "4": "Q_X1",
+        "5": "Q_X2",
+        "6": "Q_Y",
+        "7": "CLK",
+        "8": "GND",
+        "9": "LOAD_n",
+        "10": "WINH",
+        "11": "R_Y",
+        "12": "R_X2",
+        "13": "R_X1",
+        "14": "R_X0",
+        "15": "CLR",
+        "16": "VCC"
+      },
+      "from": "cell U1",
+      "footprint": "Package_DIP:DIP-16_W7.62mm_Socket"
+    },
+    {
+      "ref": "U11",
+      "part": "74x138",
+      "device": "SN74HC138N",
+      "role": "五行の復号（Y0_n〜Y4_n = 木〜水）",
+      "pins": {
+        "1": "Q_X0",
+        "2": "Q_X1",
+        "3": "Q_X2",
+        "4": "GND",
+        "5": "GND",
+        "6": "VCC",
+        "7": "NC",
+        "8": "GND",
+        "9": "NC",
+        "10": "NC",
+        "11": "LX_WATER_n",
+        "12": "LX_METAL_n",
+        "13": "LX_EARTH_n",
+        "14": "LX_FIRE_n",
+        "15": "LX_WOOD_n",
+        "16": "VCC"
+      },
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc138.pdf",
+      "nc": {
+        "7": "X が 7 は無効符号。線を出さない",
+        "9": "X が 6 は無効符号。線を出さない",
+        "10": "X が 5 は無効符号。線を出さない"
+      },
+      "from": "cell U2",
+      "footprint": "Package_DIP:DIP-16_W7.62mm_Socket"
+    },
+    {
+      "ref": "U12",
+      "part": "74x139",
+      "device": "SN74HC139N",
+      "role": "陰陽の復号（片側だけ使う。AINV で止める）",
+      "pins": {
+        "1": "CL_AINV",
+        "2": "Q_Y",
+        "3": "GND",
+        "4": "LY_MOON_n",
+        "5": "LY_SUN_n",
+        "6": "NC",
+        "7": "NC",
+        "8": "GND",
+        "9": "NC",
+        "10": "NC",
+        "11": "NC",
+        "12": "NC",
+        "13": "GND",
+        "14": "GND",
+        "15": "VCC",
+        "16": "VCC"
+      },
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc139.pdf",
+      "nc": {
+        "6": "選択 B を L に固定しているので出ない",
+        "7": "選択 B を L に固定しているので出ない",
+        "9": "使わない側の出力",
+        "10": "使わない側の出力",
+        "11": "使わない側の出力",
+        "12": "使わない側の出力"
+      },
+      "from": "cell U3",
+      "footprint": "Package_DIP:DIP-16_W7.62mm_Socket"
+    },
+    {
+      "ref": "U13",
+      "part": "74x02",
+      "device": "SN74HC02N",
+      "role": "レジスタの無効符号の検出（NX2・N10・AINV）と停止の要求（FREQ_n）",
+      "pins": {
+        "1": "CL_NX2",
+        "2": "Q_X2",
+        "3": "Q_X2",
+        "4": "CL_N10",
+        "5": "Q_X1",
+        "6": "Q_X0",
+        "7": "GND",
+        "8": "CL_NX2",
+        "9": "CL_N10",
+        "10": "CL_AINV",
+        "11": "BAD",
+        "12": "CL_AINV",
+        "13": "FREQ0_n",
+        "14": "VCC"
+      },
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc02.pdf",
+      "from": "cell U4",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "R1",
+      "kind": "R",
+      "value": "1k",
+      "role": "月の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CL_LA_MOON"
+      },
+      "from": "cell R1",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R2",
+      "kind": "R",
+      "value": "1k",
+      "role": "日の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CL_LA_SUN"
+      },
+      "from": "cell R2",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R3",
+      "kind": "R",
+      "value": "1k",
+      "role": "木の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CL_LA_WOOD"
+      },
+      "from": "cell R3",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R4",
+      "kind": "R",
+      "value": "1k",
+      "role": "火の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CL_LA_FIRE"
+      },
+      "from": "cell R4",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R5",
+      "kind": "R",
+      "value": "1k",
+      "role": "土の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CL_LA_EARTH"
+      },
+      "from": "cell R5",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R6",
+      "kind": "R",
+      "value": "1k",
+      "role": "金の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CL_LA_METAL"
+      },
+      "from": "cell R6",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R7",
+      "kind": "R",
+      "value": "1k",
+      "role": "水の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CL_LA_WATER"
+      },
+      "from": "cell R7",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "D1",
+      "kind": "LED",
+      "value": "月",
+      "role": "月の表示",
+      "pins": {
+        "1": "CL_LA_MOON",
+        "2": "LY_MOON_n"
+      },
+      "from": "cell D1",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "D2",
+      "kind": "LED",
+      "value": "日",
+      "role": "日の表示",
+      "pins": {
+        "1": "CL_LA_SUN",
+        "2": "LY_SUN_n"
+      },
+      "from": "cell D2",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "D3",
+      "kind": "LED",
+      "value": "木",
+      "role": "木の表示",
+      "pins": {
+        "1": "CL_LA_WOOD",
+        "2": "LX_WOOD_n"
+      },
+      "from": "cell D3",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "D4",
+      "kind": "LED",
+      "value": "火",
+      "role": "火の表示",
+      "pins": {
+        "1": "CL_LA_FIRE",
+        "2": "LX_FIRE_n"
+      },
+      "from": "cell D4",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "D5",
+      "kind": "LED",
+      "value": "土",
+      "role": "土の表示",
+      "pins": {
+        "1": "CL_LA_EARTH",
+        "2": "LX_EARTH_n"
+      },
+      "from": "cell D5",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "D6",
+      "kind": "LED",
+      "value": "金",
+      "role": "金の表示",
+      "pins": {
+        "1": "CL_LA_METAL",
+        "2": "LX_METAL_n"
+      },
+      "from": "cell D6",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "D7",
+      "kind": "LED",
+      "value": "水",
+      "role": "水の表示",
+      "pins": {
+        "1": "CL_LA_WATER",
+        "2": "LX_WATER_n"
+      },
+      "from": "cell D7",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "C10",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "cell C1",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C11",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "cell C2",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C12",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "cell C3",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C13",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U4 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "cell C4",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "U14",
+      "part": "74x14",
+      "device": "SN74HC14N",
+      "role": "リセットの整形（POR・POR_n）と WINH の反転",
+      "pins": {
+        "1": "CM_RCIN",
+        "2": "CM_POR",
+        "3": "CM_POR",
+        "4": "POR_n",
+        "5": "CM_OKALL",
+        "6": "WINH",
+        "7": "GND",
+        "8": "NC",
+        "9": "GND",
+        "10": "NC",
+        "11": "GND",
+        "12": "NC",
+        "13": "GND",
+        "14": "VCC"
+      },
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc14.pdf",
+      "nc": {
+        "8": "使わないゲートの出力",
+        "10": "使わないゲートの出力",
+        "12": "使わないゲートの出力"
+      },
+      "from": "common U1",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "U15",
+      "part": "74x175",
+      "device": "74HC175AP",
+      "role": "解除の同期（1・2 段目）と FAULT の保持（3 段目）",
+      "pins": {
+        "1": "POR_n",
+        "2": "CM_SYNC1",
+        "3": "NC",
+        "4": "VCC",
+        "5": "CM_SYNC1",
+        "6": "CLR",
+        "7": "RUN",
+        "8": "GND",
+        "9": "CLK",
+        "10": "FAULT",
+        "11": "CM_FAULT_n",
+        "12": "WINH",
+        "13": "GND",
+        "14": "NC",
+        "15": "NC",
+        "16": "VCC"
+      },
+      "datasheet": "https://toshiba.semicon-storage.com/info/TC74HC175AP_datasheet_en_20140301.pdf",
+      "nc": {
+        "3": "反転出力は使わない",
+        "14": "使わないフリップフロップ",
+        "15": "使わないフリップフロップ"
+      },
+      "from": "common U2",
+      "footprint": "Package_DIP:DIP-16_W7.62mm_Socket"
+    },
+    {
+      "ref": "U16",
+      "part": "74x08",
+      "device": "SN74HC08N",
+      "role": "停止の要求のまとめ（OK01・OK23・OKIN・OKALL）",
+      "pins": {
+        "1": "FREQ0_n",
+        "2": "FREQ1_n",
+        "3": "CM_OK01",
+        "4": "FREQ2_n",
+        "5": "FREQ3_n",
+        "6": "CM_OK23",
+        "7": "GND",
+        "8": "CM_OKIN",
+        "9": "CM_OK01",
+        "10": "CM_OK23",
+        "11": "CM_OKALL",
+        "12": "CM_OKIN",
+        "13": "CM_FAULT_n",
+        "14": "VCC"
+      },
+      "datasheet": "https://www.ti.com/lit/ds/symlink/sn74hc08.pdf",
+      "from": "common U3",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket"
+    },
+    {
+      "ref": "R8",
+      "kind": "R",
+      "value": "100k",
+      "role": "リセットの時定数（C1 の充電）",
+      "pins": {
+        "1": "VCC",
+        "2": "CM_RC"
+      },
+      "from": "common R1",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "C14",
+      "kind": "C",
+      "value": "10u",
+      "role": "リセットの時定数（10 µF ±20 % 以内。積層セラミックなら直流バイアスでの目減りを含めて −20 % に収まる品。D11）",
+      "pins": {
+        "1": "CM_RC",
+        "2": "GND"
+      },
+      "from": "common C1"
+    },
+    {
+      "ref": "D8",
+      "kind": "D",
+      "value": "1N4148",
+      "role": "電源が落ちたときの C1 の放電",
+      "pins": {
+        "1": "CM_RC",
+        "2": "VCC"
+      },
+      "from": "common D1",
+      "footprint": "Diode_SMD:D_SOD-123"
+    },
+    {
+      "ref": "SW1",
+      "kind": "SW",
+      "value": "押しボタン",
+      "role": "手動リセット",
+      "pins": {
+        "1": "CM_RC",
+        "2": "CM_SWR"
+      },
+      "from": "common SW1",
+      "footprint": "Button_Switch_THT:SW_PUSH_6mm"
+    },
+    {
+      "ref": "R9",
+      "kind": "R",
+      "value": "100",
+      "role": "手動リセットの放電電流の制限",
+      "pins": {
+        "1": "CM_SWR",
+        "2": "GND"
+      },
+      "from": "common R2",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R10",
+      "kind": "R",
+      "value": "10k",
+      "role": "74HC14 の入力の保護",
+      "pins": {
+        "1": "CM_RC",
+        "2": "CM_RCIN"
+      },
+      "from": "common R3",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R11",
+      "kind": "R",
+      "value": "10k",
+      "role": "CLK のプルダウン",
+      "pins": {
+        "1": "CLK",
+        "2": "GND"
+      },
+      "from": "common R4",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "RN1",
+      "kind": "RN",
+      "value": "10k x4",
+      "role": "FREQ0_n〜FREQ3_n のプルダウン",
+      "pins": {
+        "1": "GND",
+        "2": "FREQ0_n",
+        "3": "FREQ1_n",
+        "4": "FREQ2_n",
+        "5": "FREQ3_n"
+      },
+      "from": "common RN1",
+      "footprint": "Resistor_THT:R_Array_SIP5"
+    },
+    {
+      "ref": "R12",
+      "kind": "R",
+      "value": "1k",
+      "role": "FAULT の LED の電流制限",
+      "pins": {
+        "1": "VCC",
+        "2": "CM_LA_FAULT"
+      },
+      "from": "common R5",
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "D9",
+      "kind": "LED",
+      "value": "FAULT",
+      "role": "FAULT の表示",
+      "pins": {
+        "1": "CM_LA_FAULT",
+        "2": "CM_FAULT_n"
+      },
+      "from": "common D2",
+      "footprint": "LED_SMD:LED_0805_2012Metric"
+    },
+    {
+      "ref": "C15",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U1 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "common C2",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C16",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U2 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "common C3",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "C17",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "U3 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "from": "common C4",
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "U17",
+      "from": "足す回路",
+      "part": "74x14",
+      "device": "SN74HC14N",
+      "footprint": "Package_DIP:DIP-14_W7.62mm_Socket",
+      "role": "手動ステップの整形（1 段）。残りの 5 ゲートは使わない",
+      "pins": {
+        "1": "STEP_RC",
+        "2": "STEP",
+        "3": "GND",
+        "4": "NC",
+        "5": "GND",
+        "6": "NC",
+        "7": "GND",
+        "8": "NC",
+        "9": "GND",
+        "10": "NC",
+        "11": "GND",
+        "12": "NC",
+        "13": "GND",
+        "14": "VCC"
+      },
+      "nc": {
+        "4": "使わないゲートの出力",
+        "6": "使わないゲートの出力",
+        "8": "使わないゲートの出力",
+        "10": "使わないゲートの出力",
+        "12": "使わないゲートの出力"
+      }
+    },
+    {
+      "ref": "C18",
+      "from": "足す回路",
+      "kind": "C",
+      "value": "0.1u",
+      "role": "手動ステップの 74HC14 のパスコン（VCC ピンの近く）",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "R13",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "手動ステップのプルアップ",
+      "pins": {
+        "1": "VCC",
+        "2": "STEP_SW"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R14",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "手動ステップの時定数と、74HC14 の入力の保護",
+      "pins": {
+        "1": "STEP_SW",
+        "2": "STEP_RC"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "C19",
+      "from": "足す回路",
+      "kind": "C",
+      "value": "1u",
+      "role": "手動ステップの時定数（チャタリングの吸収）",
+      "pins": {
+        "1": "STEP_RC",
+        "2": "GND"
+      },
+      "footprint": "Capacitor_SMD:C_0805_2012Metric"
+    },
+    {
+      "ref": "SW2",
+      "from": "足す回路",
+      "kind": "SW",
+      "value": "押しボタン",
+      "role": "手動ステップ（押すとクロックが 1 回立ち上がる）",
+      "pins": {
+        "1": "STEP_SW",
+        "2": "GND"
+      },
+      "footprint": "Button_Switch_THT:SW_PUSH_6mm"
+    },
+    {
+      "ref": "JP1",
+      "from": "足す回路",
+      "kind": "J",
+      "value": "CLK 切替",
+      "role": "クロックの源の切替。1-2 で手動ステップ、2-3 で外部クロック",
+      "pins": {
+        "1": "STEP",
+        "2": "CLK",
+        "3": "CLK_EXT"
+      },
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
+    },
+    {
+      "ref": "SW3",
+      "from": "足す回路",
+      "kind": "J",
+      "value": "DIP スイッチ 10 極",
+      "role": "入力（1〜9 番: B_Y、B_X2、B_X1、B_X0、K、MIR、INV、CE、LOAD_n。10 番は予備）。ON で H",
+      "pins": {
+        "1": "VCC",
+        "2": "VCC",
+        "3": "VCC",
+        "4": "VCC",
+        "5": "VCC",
+        "6": "VCC",
+        "7": "VCC",
+        "8": "VCC",
+        "9": "VCC",
+        "10": "VCC",
+        "11": "NC",
+        "12": "LOAD_n",
+        "13": "CE",
+        "14": "INV",
+        "15": "MIR",
+        "16": "K",
+        "17": "B_X0",
+        "18": "B_X1",
+        "19": "B_X2",
+        "20": "B_Y"
+      },
+      "nc": {
+        "11": "予備の極"
+      },
+      "footprint": "Button_Switch_THT:SW_DIP_SPSTx10_Slide_9.78x27.58mm_W7.62mm_P2.54mm"
+    },
+    {
+      "ref": "R15",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "B_Y のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "B_Y"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R16",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "B_X2 のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "B_X2"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R17",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "B_X1 のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "B_X1"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R18",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "B_X0 のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "B_X0"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R19",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "K のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "K"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R20",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "MIR のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "MIR"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R21",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "INV のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "INV"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R22",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "CE のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "CE"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R23",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "10k",
+      "role": "LOAD_n のプルダウン（スイッチ OFF で L）",
+      "pins": {
+        "1": "GND",
+        "2": "LOAD_n"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "JP2",
+      "from": "足す回路",
+      "kind": "J",
+      "value": "FREQ1〜3",
+      "role": "使わない FREQ1_n〜FREQ3_n を VCC へつなぐジャンパ（3 個とも挿す）",
+      "pins": {
+        "1": "VCC",
+        "2": "FREQ1_n",
+        "3": "VCC",
+        "4": "FREQ2_n",
+        "5": "VCC",
+        "6": "FREQ3_n"
+      },
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_2x03_P2.54mm_Vertical"
+    },
+    {
+      "ref": "J2",
+      "from": "足す回路",
+      "kind": "USBC",
+      "value": "USB Type-C（電源だけ）",
+      "role": "5 V の入口",
+      "pins": {
+        "1": "VIN",
+        "2": "USB_CC1",
+        "3": "USB_CC2",
+        "4": "GND",
+        "5": "GND"
+      }
+    },
+    {
+      "ref": "R24",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "5.1k",
+      "role": "USB Type-C の CC1（5 V の給電を受ける側の表示）",
+      "pins": {
+        "1": "GND",
+        "2": "USB_CC1"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "R25",
+      "from": "足す回路",
+      "kind": "R",
+      "value": "5.1k",
+      "role": "USB Type-C の CC2",
+      "pins": {
+        "1": "GND",
+        "2": "USB_CC2"
+      },
+      "footprint": "Resistor_SMD:R_0805_2012Metric"
+    },
+    {
+      "ref": "J3",
+      "from": "足す回路",
+      "kind": "J",
+      "value": "5 V 入力",
+      "role": "安定化電源からの 5 V（1 番が +5 V、2 番が GND）",
+      "pins": {
+        "1": "VIN",
+        "2": "GND"
+      },
+      "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
+    },
+    {
+      "ref": "F1",
+      "from": "足す回路",
+      "kind": "F",
+      "value": "500 mA（自己復帰型）",
+      "role": "入口の過電流の保護",
+      "pins": {
+        "1": "VIN",
+        "2": "VCC"
+      }
+    },
+    {
+      "ref": "C20",
+      "from": "足す回路",
+      "kind": "CP",
+      "value": "47u/16V",
+      "pins": {
+        "1": "VCC",
+        "2": "GND"
+      },
+      "role": "基板の電源の平滑（入口の近く。3 カードの 47 µF は 1 個にまとめた）"
+    }
+  ]
+}

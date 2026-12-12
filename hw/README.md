@@ -45,3 +45,15 @@ Windows/KiCad 同梱の ngspice DLL を使用する。別の設置先は `NGSPIC
 1 本目は R16 のリセットの保証条件試験。[結果は 24/24 合格](../sim/reset_result.txt)。2 本目は R18 の代表モデルで、[Nexperia の HC/HCT Spice model](https://assets.nexperia.com/documents/spice-model/hc.zip) を `.private/models/hc.zip` に置く。検証に用いた配布物と SHA-256、試験した範囲は [R18 の結果](../sim/transistor_result.txt) を参照する。3 本目は同じモデルで表示段 `show` の代表経路（`check` なし）を見る。74HC139 と 74HC541 のモデルが無いので 74HC138 と 74HC244 の経路で代用しており、範囲は [結果](../sim/show_result.txt) に書いた。メーカー資料とモデルは各配布元から取得する。
 
 ERC とモデルの照合は回路図段階の検証。組立へ進む場合は、CLK と CLR の受信ピンでの到着条件、実負荷、電源の起動波形と動作電流を照合する。
+
+## 試作基板（`hw/boards/`）
+
+`hw/boards/digit-unit/` は、一桁ユニットの最初の試作基板の結線（draft）。`digit`・`cell`・`common` の `card.json` を変えずに写してつなぎ、手動ステップのクロック、入力の DIP スイッチ、5 V の入口（USB Type-C と 2 ピンのピンヘッダ）、ジャンパ、拡張のピンヘッダを足したもの。足した回路は未検証（SPICE・実機なし）で、基板のレイアウトと製造ファイルは無い。
+
+```sh
+node scripts/gen_unit_board.mjs            # 3 カードから hw/boards/digit-unit/card.json を組む
+node scripts/check_unit_board.mjs          # デジタルの部分を unitCards(1) と立ち上がりごとに照合する
+python scripts/gen_board.py digit-unit --erc   # 配線表と回路図を生成し、ERC とネットリストの照合を行う
+```
+
+`gen_board.py` は `gen_card.py` の生成を使い、ピンヘッダなどの部品の種類と Footprint 欄を足す。`--out <フォルダ>` で、生成物を KiCad の作業フォルダへ出せる。基板の決定と未解決の点は、KiCad の作業フォルダ側の `BOARD.md` に書く。
