@@ -8,6 +8,7 @@
 
 | ファイル | アートボード | 内容 | 対応する箇所 |
 |---|---|---|---|
+| `features.png` | ReadmeFeatures | このリポジトリでできることの早見（符号、加算と XOR、五行の演算、月令の配当、一桁の回路、仮想回路）と、最初に試すコマンド | `README.md` 冒頭と「できること」 |
 | `code_split.png` | ReadmeCode | 十進の 7 を陰陽（5 以上か）と五行（5 で割った余り）に分ける。2×5 の表での位置 | `README.md`「1桁を二つの選択で表す」、`docs/ARCHITECTURE.md`「表現」 |
 | `phase_cycle.png` | ReadmeCycle | 五行の巡り。相生（1 つ先）と相剋（2 つ先） | `README.md`「1桁を二つの選択で表す」、`docs/ARCHITECTURE.md`「五行・陰陽の論理演算」 |
 | `carry_modes.png` | ReadmeCarry | 8 と 7 の十進加算（繰り上がりを通す）と桁の XOR（繰り上がりを止める） | `README.md`「繰り上がりで演算を切り替える」、`docs/ARCHITECTURE.md` |
@@ -28,13 +29,15 @@
 
 `getsurei_table`・`getsurei_cycle` の 2 枚は 2026-12-12 に追加した。白地の元は無く、`project/work/style/getsurei.mjs` が直接描く（値は変換の表 f・g から作り、行の並び・周期・8 の例を `assert` で確かめる）。
 
+`features` は 2026-12-12 に追加した。白地の元は無く、`project/work/style/features.mjs` が直接描く（`8 + 7`・`8 xor 7`・月令の並びは `model/` の関数を実行して埋め、`assert` で確かめる。リポジトリの場所は環境変数 `BIQ`）。
+
 `UnitCards`・`CardFlow` の 2 枚は、IC の個数や検証の件数のように増減する数を図に入れていない（IC の型番の並びだけは `card.json` から写した）。
 
 ## 作り方
 
 図は 2 段で作る。中身（配置と文）は白地のアートボードで決め、見た目はそこから機械的に写す。作業ファイルはキャンバスの `project/work/` に置いてある。
 
-1. 中身を直す。白地の元は `project/work/style/src/<アートボード>.src.html`。`Biq*` の 2 枚は作図スクリプト `project/work/biquinary/`（`node build.mjs biq`。値は `model/` の関数を実行して埋め、図の文は `assert` で確かめる。リポジトリの場所は環境変数 `BIQ`）、`UnitCards`・`CardFlow` は `project/work/cards/mk.mjs` が書き出すので、そちらを直して出力を `src/` へ `<アートボード>.src.html` の名前で置く。`Main`（符号の表）と月令の 2 枚（`Getsurei*`）は白地の元が無く、`project/work/style/main.mjs`・`getsurei.mjs` が直接描く。
+1. 中身を直す。白地の元は `project/work/style/src/<アートボード>.src.html`。`Biq*` の 2 枚は作図スクリプト `project/work/biquinary/`（`node build.mjs biq`。値は `model/` の関数を実行して埋め、図の文は `assert` で確かめる。リポジトリの場所は環境変数 `BIQ`）、`UnitCards`・`CardFlow` は `project/work/cards/mk.mjs` が書き出すので、そちらを直して出力を `src/` へ `<アートボード>.src.html` の名前で置く。`Main`（符号の表）、月令の 2 枚（`Getsurei*`）、`ReadmeFeatures` は白地の元が無く、`project/work/style/main.mjs`・`getsurei.mjs`・`features.mjs` が直接描く。
 2. 見た目を写して撮る。`project/work/style/` で `node build.mjs [アートボード名...]`。`lacquer.mjs` が色と書体を写して枠・隅飾り・印を足し、`canvas/<アートボード>.dc.html`（キャンバスへ送るアートボード）と `out/<ファイル>.png`（2 倍の解像度）を書き出す。Playwright が要る。書体は Google Fonts から読む。つながらない環境では、下の 5 書体の ttf を置いたフォルダを環境変数 `FONT_DIR` で渡す（ファイル名は `shoot.mjs`）。
 3. `canvas/*.dc.html` をキャンバスへ送り、`out/*.png` をこのフォルダへ置く（`x5y2dp_datapath.png` は 7400SeriesDecimalistProcessor の同じフォルダ）。
 
