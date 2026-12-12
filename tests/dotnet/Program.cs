@@ -176,4 +176,21 @@ Same(new[] { Gates.DisplayLines(P(8)) }, new[] { 0x37 }, "existing display lines
 if (ten.Select(d => Lines(Gates.DisplayLines(P(d)) ^ 0x7F, DecimalLogic.GetsureiX) ^ 0x7F).SequenceEqual(negative))
     throw new Exception("Inverse line permutation not detected");
 getsurei++;
+// Display outlet in Gates: agrees with the local permutation, round-trips, keeps LinesOk, and rejects out-of-range input.
+for (int value = 0; value < 128; value++)
+{
+    if (Gates.GetsureiLines(value) != Lines(value, DecimalLogic.GetsureiF) || Gates.GetsureiLinesIn(Gates.GetsureiLines(value)) != value
+        || Gates.GetsureiLines(Gates.GetsureiLinesIn(value)) != value || Gates.LinesOk(Gates.GetsureiLines(value)) != Gates.LinesOk(value))
+        throw new Exception("Getsurei outlet " + value);
+}
+getsurei++;
+Same(ten.Select(d => Gates.GetsureiDisplayLines(P(d))), negative, "GetsureiDisplayLines");
+Same(ten.Select(d => Gates.GetsureiLinesIn(negative[d])), ten.Select(d => Gates.DisplayLines(P(d))).ToArray(), "GetsureiLinesIn");
+Same(ten.Select(d => Gates.DisplayLines(P(d))), new[] { 0x5E, 0x5D, 0x5B, 0x57, 0x4F, 0x3E, 0x3D, 0x3B, 0x37, 0x2F }, "existing display lines");
+Same(new[] { Gates.GetsureiLines(0x7F), Gates.LinesOk(0x7F) }, new[] { 0x7F, 0 }, "blank display");
+foreach (var f in new Func<int, int>[] { Gates.GetsureiLines, Gates.GetsureiLinesIn })
+    foreach (int value in new[] { 128, -1, 0x80 | Gates.DisplayLines(0) }) Rejects(f, value, "lines");
+foreach (int code in new[] { 5, 6, 7, 13, 14, 15, 16, -1 }) Rejects(Gates.GetsureiDisplayLines, code, "display code");
+if (ten.Select(d => Gates.GetsureiLines(Gates.GetsureiDisplayLines(P(d)))).SequenceEqual(negative)) throw new Exception("Double permutation not detected");
+getsurei++;
 Console.WriteLine($"{waves} waveforms and {transitions} transitions match JavaScript, {getsurei} getsurei checks");

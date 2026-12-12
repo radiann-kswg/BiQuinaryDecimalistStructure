@@ -1,5 +1,6 @@
 // IC 単位の構造モデル。docs/ELECTRICAL.md の結線と一対一に対応させる。
 // IC の振る舞いは各データシートの機能表による（出典は docs/ELECTRICAL.md）。
+import { GETSUREI_F, GETSUREI_X, unpackDigit } from './decimal.mjs';
 const bit = (v, i) => (v >> i) & 1;
 
 // 74HC283: 4ビット全加算器
@@ -67,6 +68,21 @@ export function linesOk(lines_n) {
   const q = [0, 1, 2, 3, 4].reduce((r, k) => r | (bit(dec, 7 - k) << k), 0b11100000);
   const p = x_n | ((bit(lines_n, 5) ^ bit(lines_n, 6)) << 5) | 0b11000000;
   return 1 ^ hc688(p, q, 0);
+}
+
+// 月令配当の表示（docs/ELECTRICAL.md「月令配当の表示」）。回路の素子ではなく、出口での線の置換。
+// 下位 5 線のビット X をビット f[X] へ移し、上位 2 線（月_n・日_n）を保つ。極性によらないので負論理のまま渡す。
+// 置換のあとのビット 4..0 は 水_n 金_n 土_n 火_n 木_n（月令の行）。0..127 の整数以外は、7 ビットへ切り詰める前に RangeError
+function permuteLines(lines_n, table) {
+  if (!Number.isInteger(lines_n) || lines_n < 0 || lines_n > 127) throw new RangeError('2+5 lines');
+  return (lines_n & 0x60) | [0, 1, 2, 3, 4].reduce((r, i) => r | (bit(lines_n, i) << table[i]), 0);
+}
+export const getsureiLines = lines_n => permuteLines(lines_n, GETSUREI_F);     // 出口: 余り X の線 → 月令の行の線
+export const getsureiLinesIn = lines_n => permuteLines(lines_n, GETSUREI_X);   // 入力側: 月令の行の線 → 余り X の線
+// コンパクト符号から月令の表示線まで。displayLines と違い、無効な符号と範囲外は RangeError
+export function getsureiDisplayLines(code) {
+  unpackDigit(code);
+  return getsureiLines(displayLines(code));
 }
 
 // 74HC173: クロックの立ち上がり 1 回ぶんの次の Q。出力制御 M・N は L 固定として省く

@@ -231,6 +231,25 @@ namespace RadianN.BiQuinary
         public static int DisplayLines(int code) => CellOut(code).LinesN;
         public static int LinesOk(int linesN) => DecimalLogic.ValidLines(~linesN & 127) ? 1 : 0;
 
+        // Getsurei display: move bit X of the low five lines to bit f[X], keep the upper two (moon, sun).
+        // Not a gate; a wire permutation at the display outlet. Values outside 0..127 are rejected, not truncated.
+        private static int PermuteLines(int linesN, IReadOnlyList<int> table)
+        {
+            if (linesN < 0 || linesN > 127) throw new ArgumentOutOfRangeException(nameof(linesN));
+            int result = linesN & 0x60;
+            for (int i = 0; i < 5; i++) result |= Bit(linesN, i) << table[i];
+            return result;
+        }
+
+        public static int GetsureiLines(int linesN) => PermuteLines(linesN, DecimalLogic.GetsureiF);
+        public static int GetsureiLinesIn(int linesN) => PermuteLines(linesN, DecimalLogic.GetsureiX);
+
+        public static int GetsureiDisplayLines(int code)
+        {
+            DecimalLogic.UnpackDigit(code);
+            return GetsureiLines(DisplayLines(code));
+        }
+
         public static int Hc173(int q, int d, int g1N, int g2N, int clr) =>
             clr == 1 ? 0 : (g1N | g2N) == 1 ? q : d & 15;
 

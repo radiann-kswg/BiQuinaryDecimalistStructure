@@ -3,6 +3,7 @@ import {existsSync} from 'node:fs';
 import {addDigit, add5, lose5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, win5, xorDigit} from './decimal.mjs';
 import {fToX, genDigit, genX, GETSUREI_F, GETSUREI_X, loseX, mirX, ovcDigit, ovcX, relX, winX, xToF} from './decimal.mjs';
 import {verifyCards} from './verify_cards.mjs';
+import {getsureiDisplayLines, getsureiLines as gLines, getsureiLinesIn as gLinesIn} from './gates.mjs';
 import {digitSlice, displayLines, invalid, linesOk, unitOut, unitStep, wordSlice, WIRE5, wire5Level, wire5Rx, wire5Taps, wire5Tx} from './gates.mjs';
 
 const codes = Array.from({length:16}, (_, c) => c).filter(c => {
@@ -343,6 +344,22 @@ eq(ten.map(d => 'x木火土金水'[1 + Math.log2(LINES_POS[d] & 31)] + '月日'[
 for (const wrong of [v => v, v => getsureiLines(v, GETSUREI_X), v => getsureiLines(getsureiLines(v))]) {
   eq(ten.every(d => validLines(wrong(linesOf(d)))), true);
   assert.notDeepEqual(ten.map(d => wrong(linesOf(d))), LINES_POS); gk++;
+}
+// 表示の出口（model/gates.mjs の getsureiLines・getsureiLinesIn・getsureiDisplayLines）。上のローカル関数は独立した照合として残す
+for (const v of all) {
+  eq([gLines(v), gLinesIn(gLines(v)), gLines(gLinesIn(v))], [getsureiLines(v), v, v]);   // ローカル実装と一致、順逆の往復は恒等
+  eq([linesOk(gLines(v)), linesOk(gLinesIn(v))], [linesOk(v), linesOk(v)]);              // 検査の結果は置換の前後で変わらない
+}
+eq(ten.map(d => getsureiDisplayLines(p(d))), LINES_NEG);            // d=0..9 の月令出力（負論理）
+eq(ten.map(d => gLinesIn(LINES_NEG[d])), ten.map(d => displayLines(p(d))));  // 入力側の逆変換で既存の線へ戻る
+eq(ten.map(d => displayLines(p(d))), [0x5E, 0x5D, 0x5B, 0x57, 0x4F, 0x3E, 0x3D, 0x3B, 0x37, 0x2F]);  // 既存の出力 10 値は不変
+eq([gLines(0x7F), gLinesIn(0x7F), linesOk(0x7F)], [0x7F, 0x7F, 0]); // 空表示は置換しても 0x7F で、検査は通らない
+for (const f of [gLines, gLinesIn]) for (const v of [128, -1, 1.5, '1', undefined, 0x80 | displayLines(0)]) bad(f, v);
+for (const c of [5, 6, 7, 13, 14, 15, 16, -1, 1.5]) bad(getsureiDisplayLines, c);
+eq([displayLines(16), displayLines(0), linesOk(0x80 | displayLines(0))], [0x5E, 0x5E, 1]);  // 既存の関数は範囲外を切り詰める（現状の固定）
+for (const wrong of [d => displayLines(p(d)), d => gLinesIn(displayLines(p(d))), d => gLines(getsureiDisplayLines(p(d)))]) {
+  eq(ten.every(d => linesOk(wrong(d))), true);                      // 置換なし・逆向き・二重は検査を通るが
+  assert.notDeepEqual(ten.map(wrong), LINES_NEG); gk++;             // 固定値と食い違う
 }
 // quint/ があれば、quint-logic を F で使うと月令の操作と一致することを確かめる
 let getsureiNote = 'quint-logic not checked out (skipped)';
