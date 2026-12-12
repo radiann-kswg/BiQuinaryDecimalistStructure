@@ -243,7 +243,8 @@ def pandoc(md: str, prefix: str, lua: Path) -> str:
                        input=md.encode('utf-8'), capture_output=True)
     if r.returncode:
         raise HandoutError('pandoc が失敗: ' + r.stderr.decode('utf-8', 'replace'))
-    out = r.stdout.decode('utf-8')
+    # Windows の pandoc は標準出力を CRLF で返す。そのまま書き出すと pre の中の改行が 2 つになる
+    out = r.stdout.decode('utf-8').replace('\r\n', '\n')
     # README の折りたたみは、紙では開いた状態で載せる
     out = out.replace('<details>', '<details open>')
     # 段落に単独の画像は、代替テキストを図の説明にする
