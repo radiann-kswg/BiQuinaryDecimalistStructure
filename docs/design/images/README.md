@@ -3,7 +3,7 @@
 符号、演算、回路の流れを人が読み取るための図。Claude Design のキャンバス「X5Y2DP 設計図」の頁「Bi-Quinary 論理」で作図し、PNG に書き出したもの。
 
 - 正本ではない。内容の正本は下の表の「対応する箇所」。食い違ったら正本を正とし、図を直す。
-- 図を直すときは、キャンバスのアートボードを直してから書き出し直す（`Biq*` の 2 枚はアートボードではなく下の作図スクリプトを直す。`UnitCards`・`CardFlow` の 2 枚はアートボードを直して `shoot.mjs` で撮る）。この PNG を画像編集で直さない。
+- 図を直すときは、下の「作り方」の順で元を直してから書き出し直す。この PNG を画像編集で直さない。
 - 2×5 符号と演算の図はこのリポジトリに集める。参照する側のリポジトリ（7400SeriesDecimalistProcessor など）は、`structure/` サブモジュール越しにここの図を使い、写しを持たない。
 
 | ファイル | アートボード | 内容 | 対応する箇所 |
@@ -20,16 +20,30 @@
 | `unit_cards.png` | UnitCards | 一桁ユニットのカード（`digit`・`cell`・`common` と任意の `check`）と、カードの間を渡る信号 | `README.md`「一桁ユニットをカードで組む」、`docs/REQUIREMENTS.md` D5・D9・D14、`hw/cards/*/card.json` の `connector`、`model/card.mjs` の `unitCards` |
 | `card_flow.png` | CardFlow | `card.json` と pinspec から、回路図（`gen_card.py`）、検証（`model/`・`sim/`）、仮想回路のパッケージ（`gen_packages.mjs`）を作る流れ | `README.md`「モデルを動かす」、`docs/REQUIREMENTS.md` D3・D4・D7、`unity/Documentation~/usage.md` |
 
-書き出し: 2026-12-06（`signed_relation.png`・`raid_parity.png` は 2026-12-08、`unit_cards.png`・`card_flow.png` は 2026-12-10）。演算仕様 v0.3、電気設計 v0.2、要件定義 v0.3 に対応。
+書き出し: 2026-12-12（見た目を「漆と真鍮の計器盤」に新調。図の中身は 2026-12-06〜12-10 の版から変えていない）。演算仕様 v0.3、電気設計 v0.2、要件定義 v0.3 に対応。
 
 `UnitCards`・`CardFlow` の 2 枚は、IC の個数や検証の件数のように増減する数を図に入れていない（IC の型番の並びだけは `card.json` から写した）。
 
-`Biq*` の 2 枚は作図スクリプトで作った。値は `model/` の関数を実行して埋め、図の文は `assert` で確かめている。スクリプトはキャンバスの `project/work/biquinary/`（`biq.mjs`・`lib.mjs`・`build.mjs`）に置いてあり、そのフォルダで `node build.mjs biq` を実行すると、PNG とキャンバス用の `.dc.html` を書き出す（リポジトリの場所は環境変数 `BIQ`）。
+## 作り方
+
+図は 2 段で作る。中身（配置と文）は白地のアートボードで決め、見た目はそこから機械的に写す。作業ファイルはキャンバスの `project/work/` に置いてある。
+
+1. 中身を直す。白地の元は `project/work/style/src/<アートボード>.src.html`。`Biq*` の 2 枚は作図スクリプト `project/work/biquinary/`（`node build.mjs biq`。値は `model/` の関数を実行して埋め、図の文は `assert` で確かめる。リポジトリの場所は環境変数 `BIQ`）、`UnitCards`・`CardFlow` は `project/work/cards/mk.mjs` が書き出すので、そちらを直して出力を `src/` へ `<アートボード>.src.html` の名前で置く。`Main`（符号の表）だけは白地の元が無く、`project/work/style/main.mjs` が直接描く。
+2. 見た目を写して撮る。`project/work/style/` で `node build.mjs [アートボード名...]`。`lacquer.mjs` が色と書体を写して枠・隅飾り・印を足し、`canvas/<アートボード>.dc.html`（キャンバスへ送るアートボード）と `out/<ファイル>.png`（2 倍の解像度）を書き出す。Playwright が要る。書体は Google Fonts から読む。つながらない環境では、下の 5 書体の ttf を置いたフォルダを環境変数 `FONT_DIR` で渡す（ファイル名は `shoot.mjs`）。
+3. `canvas/*.dc.html` をキャンバスへ送り、`out/*.png` をこのフォルダへ置く（`x5y2dp_datapath.png` は 7400SeriesDecimalistProcessor の同じフォルダ）。
+
+書体の字幅が白地の元と違うため、折り返しが変わる箇所は `lacquer.mjs` の `PATCH` に図ごとの手当てを書く。書き出した PNG は必ず目で確かめる。
 
 ## 図の約束
 
-- 五行の色は LED の案（`docs/ELECTRICAL.md` 4 章）に合わせる。木 = 緑 `#2f7d5a`、火 = 赤 `#c43a2f`、土 = 黄土 `#b98a12`、金 = 灰 `#7d858d`（白の代わり。白い紙で見えるように）、水 = 青 `#1e4f8f`。
+見た目の主題は「漆と真鍮の計器盤」。古い中国の器物（漆、真鍮、朱の印、羅盤、雷文）と、ニキシー管の時代の計測器を重ねる。
+
+- 地は漆黒 `#17120e`、箱の面は `#221a14`（群をまとめる面と二進の箱は `#30251b`）。枠・罫・矢印は真鍮 `#b99a5b`（控えめな線は `#7d6838`・`#5a4a2e`）。文字は生成り `#efe3c8`、補足の文字は `#a89a7e`。
+- 五行の色は LED の案（`docs/ELECTRICAL.md` 4 章）と同じ色相で、暗い地で見分けやすい明るさにする。木 = 緑 `#4fae84`、火 = 赤 `#e2533f`、土 = 黄 `#d9a826`、金 = 白 `#ebe6d8`、水 = 青 `#4f88d8`。
 - 陰陽は色でなく形で分ける。月（Y = 0）は輪、日（Y = 1）は塗り。色の見分けに頼らずに読める。
+- 十進の数字は、ニキシー管の橙 `#ff8f3f` に灯りのにじみを付けて描く。符号の表では網目のある管に入れる。
 - 実線の矢印は相生と繰り上がりの通り道、破線の矢印は相剋、横棒で終わる線は止めた繰り上がり。
+- 四辺に二重の真鍮の枠、四隅に雷文の隅飾り、題の左に朱 `#b5382a` の印（図の主題を 2 字で）。方角の並びは羅盤の目盛りの上に描く。
 - 文字は図の幅 1128 px に対して 13 px 以上（A4 の本文幅に置いて約 6 pt 以上）。
-- 書体は見出しが明朝（Noto Serif JP）、本文がゴシック（BIZ UDP ゴシック）。設計資料 PDF（`scripts/build_handout.py`）と同じ。
+- 書体は、題が Zen Antique、本文が Zen Old Mincho、五行と月・日の字が Yuji Syuku（筆）、数字が Nixie One、符号・信号名・ファイル名が IBM Plex Mono。5 つとも SIL Open Font License 1.1（Google Fonts の配布元 `google/fonts` の `ofl/<書体>/OFL.txt` で 2026-12-12 に確認）。書体のファイルはリポジトリに入れず、図に描くだけ。
+- 設計資料 PDF（`scripts/build_handout.py`）は、同じ書体（Zen Antique・Zen Old Mincho・IBM Plex Mono）を生成りの紙 `#f4ecd8` に墨 `#2a211a`・朱 `#b5382a`・真鍮 `#a8894e` で組み、図は漆黒の板として載る。章番号の灯は紙の上で見えるように、木 `#2f7d5a`、火 `#c43a2f`、土 `#b98a12`、金 `#7d858d`（白の代わりの灰）、水 `#1e4f8f` を使う。
