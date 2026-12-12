@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import {addDigit, add5, lose5, mir5, mul5, packDigit as p, parity, rel5, unpackDigit as u, validLines, win5, xorDigit} from './decimal.mjs';
+import {fToX, genDigit, genX, GETSUREI_F, GETSUREI_X, loseX, mirX, ovcDigit, ovcX, relX, winX, xToF} from './decimal.mjs';
 import {verifyCards} from './verify_cards.mjs';
 import {digitSlice, displayLines, invalid, linesOk, unitOut, unitStep, wordSlice, WIRE5, wire5Level, wire5Rx, wire5Taps, wire5Tx} from './gates.mjs';
 
@@ -269,4 +270,89 @@ w5lv.forEach(([lo, hi], i) => {                                     // i+1 段�
 });
 w5margin = w5margin * W5.vcc - W5.vos;
 assert.ok(w5margin > 0.05, `five-level wire margin ${w5margin}`);    // 残りは GND の電位差と雑音のぶん
-console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, ${unitCases} unit steps, ${verifyCards()}, ${raid} RAID-style recoveries, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV), ${quintNote}, ${radixNote}`);
+// 月令配当（docs/ARCHITECTURE.md「月令の五行配当」）。期待値は実装から計算し直さず、固定した表で書く
+let gk = 0;                                                         // 月令の検査件数
+const eq = (actual, expected) => { assert.deepEqual(actual, expected); gk++; };
+const bad = (f, ...args) => { assert.throws(() => f(...args), RangeError); gk++; };
+const five = [0, 1, 2, 3, 4], ten = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const GYO = '木火土金水', ROW = '土水火木金';                       // F の順の行名、X の順の行名
+eq([GETSUREI_F, GETSUREI_X], [[2, 4, 1, 0, 3], [3, 2, 0, 4, 1]]);
+eq([Object.isFrozen(GETSUREI_F), Object.isFrozen(GETSUREI_X)], [true, true]);
+eq(ten.map(d => GYO[xToF(p(d) & 7)]).join(''), '土水火木金土水火木金');  // 0土 1水 2火 3木 4金 5土 6水 7火 8木 9金
+eq(ten.map(d => xToF(p(d) & 7)), [2, 4, 1, 0, 3, 2, 4, 1, 0, 3]);
+eq(ten.map(d => u((p(d) & 8) | fToX(xToF(p(d) & 7)))), ten);        // 全 10 桁の順逆の往復
+eq([five.map(x => fToX(xToF(x))), five.map(f => xToF(fToX(f)))], [five, five]);
+eq([fToX(0), 5 + fToX(0), p(5 + fToX(0))], [3, 8, 0xB]);            // 日・木は F=0 → X=3 → d=8 → code=0xB
+for (const f of [xToF, fToX, genX, ovcX, mirX]) for (const v of [-1, 5, 1.5, '1', undefined]) bad(f, v);
+for (const f of [relX, winX, loseX]) { bad(f, 5, 0); bad(f, 0, '1'); }
+for (const f of [genDigit, ovcDigit]) for (const c of [5, 6, 7, 13, 14, 15, 16, -1]) bad(f, c);
+// 相生・相剋を X の順に。相生は 土→金、水→木、火→土、木→火、金→水、相剋は 土→水、水→火、火→金、木→土、金→木
+eq([five.map(genX), five.map(ovcX), five.map(mirX)], [[4, 3, 0, 2, 1], [1, 2, 4, 0, 3], [0, 3, 4, 1, 2]]);
+const orbit = (f, d) => [0, 1, 2, 3, 4].reduce(r => [...r, u(f(p(r.at(-1))))], [d]);
+eq(orbit(genDigit, 8), [8, 7, 5, 9, 6, 8]);                         // 相生の 5 周期（日側）木→火→土→金→水
+eq(orbit(genDigit, 3), [3, 2, 0, 4, 1, 3]);                         // 相生の 5 周期（月側）
+eq(orbit(ovcDigit, 8), [8, 5, 6, 7, 9, 8]);                         // 相剋の 5 周期（日側）木→土→水→火→金
+eq(orbit(ovcDigit, 3), [3, 0, 1, 2, 4, 3]);                         // 相剋の 5 周期（月側）
+eq(ten.map(d => [genDigit(p(d)) >> 3, ovcDigit(p(d)) >> 3]), ten.map(d => [+(d >= 5), +(d >= 5)]));  // Y を保つ
+// 行の全 25 組。添字は X（土0 水1 火2 木3 金4）。関係は 0 比和 / 1 a が b を生む / 2 a が b を剋す / 3 b が a を剋す / 4 b が a を生む
+const REL_X = [[0, 2, 4, 3, 1], [3, 0, 2, 1, 4], [1, 3, 0, 4, 2], [2, 4, 1, 0, 3], [4, 1, 3, 2, 0]];
+const WIN_X = [[0, 0, 0, 3, 4], [0, 1, 1, 3, 1], [0, 1, 2, 2, 2], [3, 3, 2, 3, 4], [4, 1, 2, 4, 4]];
+const LOSE_X = [[0, 1, 2, 0, 0], [1, 1, 2, 1, 4], [2, 2, 2, 3, 4], [0, 1, 3, 3, 3], [0, 4, 4, 3, 4]];
+for (const a of five) for (const b of five) eq([relX(a, b), winX(a, b), loseX(a, b)], [REL_X[a][b], WIN_X[a][b], LOSE_X[a][b]]);
+// 同じ 25 組を行名から照合する（行名と X の対応の取り違えを、上の表とは独立に検出する）
+const rx = s => [...s].map(c => ROW.indexOf(c));
+for (const c of ROW) eq([relX(...rx(c + c)), winX(...rx(c + c)), loseX(...rx(c + c))], [0, ...rx(c + c)]);
+for (const [a, b] of ['木火', '火土', '土金', '金水', '水木'].map(rx)) {   // 相生の組は生じられる側が勝つ
+  eq([genX(a), relX(a, b), relX(b, a)], [b, 1, 4]);
+  eq([winX(a, b), loseX(a, b), winX(b, a), loseX(b, a)], [b, a, b, a]);
+}
+for (const [a, b] of ['木土', '土水', '水火', '火金', '金木'].map(rx)) {   // 相剋の組は剋す側が勝つ
+  eq([ovcX(a), relX(a, b), relX(b, a)], [b, 2, 3]);
+  eq([winX(a, b), loseX(a, b), winX(b, a), loseX(b, a)], [a, b, a, b]);
+}
+eq(rx('土水火木金'), five);
+eq([...'土水火木金'].map(c => ROW[mirX(ROW.indexOf(c))]).join(''), '土木金水火');  // 土を軸に 木↔水、火↔金
+// 演算の区別: 十進加算・桁の XOR・九の補数は X のまま
+eq([u(addDigit(p(8), p(1)).code), u(genDigit(p(8))), u(ovcDigit(p(8)))], [9, 7, 5]);  // 8 の INC は 9、相生は 7、相剋は 5
+eq([addDigit(p(4), p(1)), addDigit(p(9), p(1))],
+  [{code: 8, halfCarry: 1, carry: 0}, {code: 0, halfCarry: 1, carry: 1}]);   // 4→5、9→0（桁上げ 1）
+eq([addDigit(p(8), p(7)), xorDigit(p(8), p(7))], [{code: 8, halfCarry: 1, carry: 1}, 0]);  // 8+7=15、桁の XOR は 0
+eq(ten.map(d => u(((1 - (p(d) >> 3)) << 3) | (4 - (p(d) & 7)))), [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]);  // 九の補数は 9−d
+eq(five.map(x => genX(x) === add5(x, 1)), [false, false, false, false, false]);  // 相生は X+1 ではない
+eq(five.map(x => ovcX(x) === add5(x, 2)), [false, false, true, true, false]);    // 相剋は X+2 ではない（X=2・3 だけ値が重なる）
+eq(five.map(x => mirX(x) === 4 - x), [false, true, false, true, false]);         // 鏡映は 4−X ではない
+// 奇偶は P = Y xor (X&1) のまま。F の下位ビットで読むと誤る（6 は日・水で偶数）
+eq(ten.map(d => parity(p(d))), [0, 1, 0, 1, 0, 1, 0, 1, 0, 1]);
+eq([parity(p(6)), (p(6) >> 3) ^ (xToF(p(6) & 7) & 1)], [0, 1]);
+// 2+5 線: 月令の表示は、下位 5 線のビット X をビット f[X] へ置換し、上位 2 線を保つ（出口での線の置換）
+const getsureiLines = (v, f = GETSUREI_F) => (v & 0x60) | five.reduce((r, x) => r | (((v >> x) & 1) << f[x]), 0);
+for (const v of all) eq(validLines(getsureiLines(v)), validLines(v));      // 全 128 状態で妥当性は変わらない
+eq(all.filter(v => validLines(getsureiLines(v))).length, 10);
+// 正論理、bit0 木・1 火・2 土・3 金・4 水・5 月・6 日。d=0..9 の点灯位置（表から手計算した固定値）
+const LINES_POS = [0x24, 0x30, 0x22, 0x21, 0x28, 0x44, 0x50, 0x42, 0x41, 0x48];
+// Issue #2 の負論理 7 ビット列（bit6 から 日・月・水・金・土・火・木）
+const LINES_NEG = [0x5B, 0x4F, 0x5D, 0x5E, 0x57, 0x3B, 0x2F, 0x3D, 0x3E, 0x37];
+const linesOf = d => (d >= 5 ? 0x40 : 0x20) | (1 << (d % 5));      // 現行の 2+5 線（正論理）
+eq(ten.map(d => getsureiLines(linesOf(d))), LINES_POS);
+eq(LINES_NEG.map(v => v ^ 0x7F), LINES_POS);
+eq(ten.map(d => getsureiLines(displayLines(p(d)) ^ 0x7F) ^ 0x7F), LINES_NEG);  // 既存の表示出力に置換を掛けた値
+eq([displayLines(p(8)), linesOf(8) ^ 0x7F], [0x37, 0x37]);          // 既存の出力は変えない（8 は 0x37 のまま）
+eq(ten.map(d => 'x木火土金水'[1 + Math.log2(LINES_POS[d] & 31)] + '月日'[LINES_POS[d] >> 6]).join(' '),
+  '土月 水月 火月 木月 金月 土日 水日 火日 木日 金日');             // 行名と点灯位置の独立な照合
+// 誤配線の検出: 置換なし・逆向きの置換・二重の置換は、どれも妥当性検査を通るが固定値と食い違う
+for (const wrong of [v => v, v => getsureiLines(v, GETSUREI_X), v => getsureiLines(getsureiLines(v))]) {
+  eq(ten.every(d => validLines(wrong(linesOf(d)))), true);
+  assert.notDeepEqual(ten.map(d => wrong(linesOf(d))), LINES_POS); gk++;
+}
+// quint/ があれば、quint-logic を F で使うと月令の操作と一致することを確かめる
+let getsureiNote = 'quint-logic not checked out (skipped)';
+if (existsSync(quintUrl)) {
+  const q = await import(quintUrl);
+  for (const a of five) {
+    eq([q.generate(xToF(a)), q.overcome(xToF(a)), q.mirror(xToF(a))], [xToF(genX(a)), xToF(ovcX(a)), xToF(mirX(a))]);
+    for (const b of five) eq([q.relation(xToF(a), xToF(b)), q.prevail(xToF(a), xToF(b)), q.succumb(xToF(a), xToF(b))],
+      [relX(a, b), xToF(winX(a, b)), xToF(loseX(a, b))]);
+  }
+  getsureiNote = 'quint-logic agrees through F';
+}
+console.log(`PASS: ${n1} single-digit and ${n2} two-digit sums, 16 compact codes, 128 line states, 70 flips, five-phase logic, parity view, adder equations, gate-level slice, 16 control combinations, ${unitCases} unit steps, ${verifyCards()}, ${raid} RAID-style recoveries, five-level wire (worst-case margin ${Math.round(w5margin * 1000)} mV), ${quintNote}, ${radixNote}, ${gk} getsurei checks (${getsureiNote})`);

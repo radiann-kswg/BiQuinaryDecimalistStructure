@@ -24,7 +24,8 @@ export function addDigit(a, b, cin = 0) {
   return { code: ((s2 & 1) << 3) | (s5 - 5 * c5), halfCarry: c5, carry: s2 >> 1 };
 }
 
-// 五行 X は相生順（木0 火1 土2 金3 水4）。相生は add5(x, 1)、相剋は add5(x, 2)。
+// 現行方式（既定）では X を相生順の番号（木0 火1 土2 金3 水4）としても読み、相生は add5(x, 1)、相剋は add5(x, 2)。
+// 月令配当では X は余りのままにし、下の「月令配当」の変換を通してから五行の演算に渡す。
 const phase = x => {
   if (!Number.isInteger(x) || x < 0 || x > 4) throw new RangeError('phase');
   return x;
@@ -48,4 +49,27 @@ export function xorDigit(a, b) {
   unpackDigit(a);
   unpackDigit(b);
   return ((a ^ b) & 8) | add5(a & 7, b & 7);
+}
+
+// 月令配当（docs/ARCHITECTURE.md「月令の五行配当」）。現行方式とは別の読みで、同じ利用側で混在させない。
+// 余り X=0..4 の行は 土・水・火・木・金（d=5 土/0、6 水/1、7 火/2、8 木/3、9 金/4）。
+// 五行の演算には相生順の番号 F（木0 火1 土2 金3 水4）を渡す。十進加算・桁の XOR・奇偶は X のまま。
+export const GETSUREI_F = Object.freeze([2, 4, 1, 0, 3]);         // X → F
+export const GETSUREI_X = Object.freeze([3, 2, 0, 4, 1]);         // F → X
+export const xToF = x => GETSUREI_F[phase(x)];                    // 0..4 の整数以外は RangeError（剰余で丸めない）
+export const fToX = f => GETSUREI_X[phase(f)];
+export const genX = x => fToX((xToF(x) + 1) % 5);                 // 相生。X 順に [4, 3, 0, 2, 1]
+export const ovcX = x => fToX((xToF(x) + 2) % 5);                 // 相剋。X 順に [1, 2, 4, 0, 3]
+export const relX = (a, b) => rel5(xToF(a), xToF(b));             // 関係の番号 0..4（行ではないので X へ戻さない）
+export const winX = (a, b) => fToX(win5(xToF(a), xToF(b)));
+export const loseX = (a, b) => fToX(lose5(xToF(a), xToF(b)));
+export const mirX = x => fToX(mir5(xToF(x)));                     // 土を軸とする鏡映。九の補数の 4−X とは別
+// 桁の相生・相剋: Y（bit3）を保ち、X だけを進める。無効な符号は RangeError
+export function genDigit(code) {
+  unpackDigit(code);
+  return (code & 8) | genX(code & 7);
+}
+export function ovcDigit(code) {
+  unpackDigit(code);
+  return (code & 8) | ovcX(code & 7);
 }
