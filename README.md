@@ -188,7 +188,7 @@ Unity（`unity/package.json`）、.NET（`dotnet/RadianN.BiQuinary.csproj`）、
 
 CPUの具体化は、本リポジトリを `structure/` サブモジュールとして参照する別リポジトリ [7400SeriesDecimalistProcessor](https://github.com/radiann-kswg/7400SeriesDecimalistProcessor) で進めています。基底のカード（`digit`・`cell`・`common`・`check`・`show`）の回路図と検証は本リポジトリで扱い、CPU固有のカード、基板、実機はそちらで扱います。
 
-7400SeriesStructuresは、資料の構成を参考にした別プロジェクトです。
+7400SeriesStructureは、資料の構成を参考にした別プロジェクトです。
 
 </details>
 
