@@ -80,7 +80,7 @@ def repo_path(rel: str) -> Path:
 
 
 def read_text(p: Path) -> str:
-    return p.read_text(encoding='utf-8').replace('\r\n', '\n')
+    return MAKER_LOGO_RE.sub('', p.read_text(encoding='utf-8').replace('\r\n', '\n'))
 
 
 # ---------- include ----------
@@ -212,7 +212,6 @@ def image_uri(src: str, base: Path, image_uris: set[str]) -> str:
 def absolutize_images(md: str, base: Path, reference_source: str | None = None,
                       image_uris: set[str] | None = None) -> str:
     image_uris = image_uris if image_uris is not None else set()
-    md = MAKER_LOGO_RE.sub('', md)
     if UNINSPECTABLE_HTML_IMAGE_RE.search(md):
         raise HandoutError('検査できない HTML の画像埋め込みは使えない')
 
