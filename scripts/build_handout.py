@@ -38,6 +38,11 @@ MERMAID_RE = re.compile(r'^```mermaid[ \t]*\n.*?^```[ \t]*$', re.M | re.S)
 IMAGE_RE = re.compile(r'!\[([^\]]*)\]\(([^)\s]+)\)')
 IMAGE_REFERENCE_RE = re.compile(r'!\[([^\]]*)\](?:\[([^\]]*)\])?(?!\()')
 REFERENCE_DEF_RE = re.compile(r'^ {0,3}\[([^\]]+)\]:[ \t]*(?:<([^>\n]+)>|(\S+))', re.M)
+# README 冒頭のメーカーロゴ（GitHub の明暗切り替え用の <picture>）。紙では表紙に載せるので本文からは外す
+MAKER_LOGO_RE = re.compile(
+    r'^<a href="https://github\.com/radiann-kswg/LustrousTechnica_Instrument"><picture>.*?</picture></a>[ \t]*\n+',
+    re.M,
+)
 UNINSPECTABLE_HTML_IMAGE_RE = re.compile(
     r'<\s*(?:img|picture|source|iframe|object|embed|svg|video|audio|style|link|input)\b'
     r'|\s(?:style|srcset|background)\s*=',
@@ -47,6 +52,17 @@ UNINSPECTABLE_HTML_IMAGE_RE = re.compile(
 
 class HandoutError(Exception):
     pass
+
+
+def maker_logo():
+    """表紙の右上に置くラストラステクニカ・インストゥルメントのロゴ（docs/brand/ の写し、文字色で塗る）。"""
+    src = ROOT / 'docs' / 'brand' / 'LustrousTechnica-Instrument.svg'
+    if not src.exists():
+        return ''
+    svg = src.read_text(encoding='utf-8')
+    svg = re.sub(r'<\?xml[^>]*>', '', svg)
+    svg = re.sub(r'\s(width|height)="[^"]*"', '', svg, count=2).replace('fill="#000"', 'fill="currentColor"')
+    return f'<div class="cover-maker">{svg}<span>LustrousTechnica Instrument</span></div>'
 
 
 def repo_path(rel: str) -> Path:
@@ -196,6 +212,7 @@ def image_uri(src: str, base: Path, image_uris: set[str]) -> str:
 def absolutize_images(md: str, base: Path, reference_source: str | None = None,
                       image_uris: set[str] | None = None) -> str:
     image_uris = image_uris if image_uris is not None else set()
+    md = MAKER_LOGO_RE.sub('', md)
     if UNINSPECTABLE_HTML_IMAGE_RE.search(md):
         raise HandoutError('検査できない HTML の画像埋め込みは使えない')
 
@@ -302,6 +319,9 @@ pre { background: #eadfc4; border-left: 1.2px solid #a8894e; border-radius: 2px;
 pre code { background: none; padding: 0; font-size: inherit; }
 a { color: inherit; text-decoration: none; }
 .cover { page-break-after: always; padding-top: 14mm; }
+.cover-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.cover-maker { display: flex; flex-direction: column; align-items: center; gap: 1.2mm; color: #6f6250; font-family: "IBM Plex Mono", "Consolas", monospace; font-size: 6.5pt; letter-spacing: 0.06em; }
+.cover-maker svg { height: 17mm; width: auto; color: #2b2118; }
 .eyebrow { color: #6f6250; font-size: 8.5pt; letter-spacing: 0.04em; }
 .eyebrow::before { content: ""; display: inline-block; width: 3mm; height: 3mm; margin-right: 2.5mm; background: #b5382a; border-radius: 0.4mm; vertical-align: -0.4mm; }
 .cover-title { font-size: 31pt; margin: 4mm 0 2mm; line-height: 1.25; letter-spacing: 0.04em; }
@@ -462,7 +482,7 @@ def build(name: str, date: str, out: Path, chrome: str | None, keep_html: bool, 
     cover_img = f'<img class="cover-img" src="{repo_path(conf["cover_image"]).as_uri()}" alt="">' if conf.get('cover_image') else ''
     meta = [('状態', html.escape(conf.get('status', ''))), ('基準', git_state()),
             ('作成日', date), ('収録', html.escape(conf.get('contents', '')))]
-    cover = (f'<section class="cover"><div class="eyebrow">{html.escape(conf.get("repository", ROOT.name))}</div>'
+    cover = (f'<section class="cover"><div class="cover-top"><div class="eyebrow">{html.escape(conf.get("repository", ROOT.name))}</div>{maker_logo()}</div>'
              f'<h1 class="cover-title">{html.escape(conf["title"])}</h1>'
              f'<p class="cover-sub">{html.escape(conf.get("subtitle", ""))}</p>{cover_img}'
              '<table class="meta">' + ''.join(f'<tr><th>{k}</th><td>{v}</td></tr>' for k, v in meta) + '</table>'
