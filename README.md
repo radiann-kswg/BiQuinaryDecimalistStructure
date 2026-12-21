@@ -1,3 +1,5 @@
+<a href="https://github.com/radiann-kswg/LustrousTechnica_Instrument"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/LustrousTechnica-Instrument-light.svg"><img src="docs/brand/LustrousTechnica-Instrument.svg" alt="LustrousTechnica Instrument" width="64" align="right"></picture></a>
+
 # BiQuinaryDecimalistStructure — 陰陽 2 択 × 五行 5 択の十進論理
 
 **十進数の1桁を「5以上か」と「5で割った余り」に分けて計算する、2×5（Bi-Quinary）の回路設計草案です。** 符号と演算の定義、74HC で組む一桁ユニットの回路、同じ動きをプログラムから呼べる仮想回路（JavaScript・Unity・.NET）を1つのリポジトリにまとめています。
@@ -199,3 +201,5 @@ MIT License（[LICENSE](LICENSE)）。文書・KiCad ファイル・図・モデ
 **創作ロールプレイプロンプトは、このリポジトリの MIT ライセンスの対象に含みません。** 外部またはプロジェクト設定から参照するキャラクター設定とプロンプトは、出典で示された権利者の利用条件に従います。百花繚乱研究所のキャラクターについては、[百花繚乱研究所ガイドライン](https://github.com/radiann-kswg/100BeautiesLab_CreationsDB/blob/develop/guideline.md)を参照してください。このリポジトリに置く [`SOUL.md`](SOUL.md)（「52(イツギ)」のロールプレイプロンプトの写し）は CC BY-NC 4.0 で、条件は [ROLEPLAY-LICENSE.md](ROLEPLAY-LICENSE.md) にあります。
 
 - 図に使った書体（Zen Antique、Zen Old Mincho、Yuji Syuku、Nixie One、IBM Plex Mono）は SIL Open Font License 1.1 です。書体のファイルはリポジトリに入れず、図に描いているだけです（[図の約束](docs/design/images/README.md#図の約束)）。
+
+ラストラステクニカ・インストゥルメントのロゴ（[`docs/brand/`](docs/brand/README.md)）はこのリポジトリの MIT License の対象に含まず、[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.ja) で提供します。
